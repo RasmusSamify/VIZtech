@@ -1,0 +1,2682 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Byggare Bob — Nivell System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#dd0c16;
+  --red-dark:#b00910;
+  --red-soft:#FDE7E9;
+  --green:#22c55e;
+  --green-soft:#DCFCE7;
+  --warn:#ffb800;
+  --ink:#0A0A0A;
+  --ink-2:#3a3a3a;
+  --ink-3:#6b6b6b;
+  --ink-4:#8A8A8A;
+  --line:#E5E2DC;
+  --line-2:#F0EDE8;
+  --cream:#F6F4F1;
+  --cream-2:#FAFAFA;
+  --shadow-sm:0 2px 8px rgba(10,10,10,.06);
+  --shadow-md:0 12px 28px -8px rgba(10,10,10,.18);
+  --shadow-lg:0 40px 80px -20px rgba(10,10,10,.4);
+  --shadow-launcher:0 14px 40px -10px rgba(221,12,22,.55), 0 6px 14px -4px rgba(10,10,10,.18);
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:'Montserrat',system-ui,sans-serif;
+  color:var(--ink);background:var(--cream);
+  -webkit-font-smoothing:antialiased;min-height:100vh;
+}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+
+/* ───── Demo stage ───── */
+.bg-page{
+  min-height:100vh;padding:48px 24px 200px;max-width:1080px;margin:0 auto;
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(221,12,22,.04), transparent 50%),
+    radial-gradient(circle at 0% 100%, rgba(10,10,10,.03), transparent 50%);
+}
+.bg-logo{display:flex;align-items:center;gap:12px;margin-bottom:48px}
+.bg-logo-mark{width:40px;height:40px;border-radius:11px;background:var(--red);position:relative;box-shadow:0 8px 20px -6px rgba(221,12,22,.5)}
+.bg-logo-mark::after{content:"";position:absolute;inset:9px;border:2px solid #fff;border-radius:4px;border-top-width:6px}
+.bg-logo-text{font-weight:800;font-size:18px;letter-spacing:-.01em}
+.bg-logo-text em{color:var(--red);font-style:normal}
+.bg-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:var(--red);margin-bottom:18px}
+.bg-eyebrow::before{content:"";width:24px;height:2px;background:var(--red);border-radius:2px}
+.bg-title{font-size:clamp(36px,5.5vw,64px);font-weight:900;letter-spacing:-.025em;line-height:1.02;margin:0 0 18px}
+.bg-title em{color:var(--red);font-style:normal}
+.bg-sub{font-size:18px;color:var(--ink-3);max-width:600px;margin:0 0 40px;line-height:1.55}
+.bg-stats{display:flex;gap:48px;flex-wrap:wrap;padding:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:32px}
+.bg-stat-num{font-family:'Montserrat';font-weight:800;font-size:34px;letter-spacing:-.02em;line-height:1}
+.bg-stat-label{font-size:12px;color:var(--ink-3);margin-top:6px;text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+
+/* ───── Launcher (premium Bob edition) ───── */
+.launcher-wrap{
+  position:fixed;bottom:24px;right:24px;z-index:60;
+  display:flex;align-items:center;gap:10px;
+}
+.launcher-label{
+  position:relative;background:#fff;color:var(--ink);
+  padding:10px 14px 10px 16px;border-radius:14px;font-size:13px;font-weight:700;
+  white-space:nowrap;
+  box-shadow:0 18px 40px -12px rgba(10,10,10,.4), 0 3px 8px rgba(10,10,10,.08);
+  border:1px solid rgba(10,10,10,.04);
+  display:flex;align-items:center;gap:6px;
+  opacity:0;transform:translateX(8px) scale(.94);pointer-events:none;
+  transition:opacity .4s var(--ease), transform .4s var(--ease);
+}
+.launcher-label.show{
+  opacity:1;transform:translateX(0) scale(1);pointer-events:auto;cursor:pointer;
+  animation:labelPop .55s var(--ease) both;
+}
+@keyframes labelPop{
+  0%{opacity:0;transform:translateX(20px) scale(.85)}
+  60%{transform:translateX(-2px) scale(1.04)}
+  100%{opacity:1;transform:translateX(0) scale(1)}
+}
+.launcher-wrap:hover .launcher-label{opacity:1;transform:translateX(0) scale(1);pointer-events:auto;cursor:pointer}
+
+/* Static prefix text */
+.launcher-label .ll-static{
+  font-size:11px;font-weight:700;letter-spacing:.04em;
+  color:var(--red);text-transform:uppercase;
+  padding-right:8px;border-right:1px solid var(--line);
+}
+
+/* Rolling roller */
+.launcher-label .ll-roller{
+  display:inline-block;height:18px;line-height:18px;overflow:hidden;
+  vertical-align:middle;
+}
+.launcher-label .ll-roller-inner{
+  display:flex;flex-direction:column;
+  animation:rollMsgs 12s cubic-bezier(.7,0,.3,1) infinite;
+}
+.launcher-label .ll-msg{height:18px;line-height:18px;display:block}
+@keyframes rollMsgs{
+  0%,18%{transform:translateY(0)}
+  25%,43%{transform:translateY(-18px)}
+  50%,68%{transform:translateY(-36px)}
+  75%,93%{transform:translateY(-54px)}
+  100%{transform:translateY(-72px)}
+}
+
+.launcher-label .ll-tail{
+  position:absolute;right:-6px;top:50%;width:12px;height:12px;background:#fff;
+  transform:translateY(-50%) rotate(45deg);border-right:1px solid rgba(10,10,10,.04);
+  border-top:1px solid rgba(10,10,10,.04);
+}
+.launcher.open ~ .launcher-label,.launcher-wrap:has(.launcher.open) .launcher-label{opacity:0;pointer-events:none;transform:translateX(8px) scale(.9)}
+
+.launcher{
+  position:relative;width:64px;height:64px;border-radius:50%;
+  background:linear-gradient(135deg,#ff3845 0%,var(--red) 50%,var(--red-dark) 100%);
+  color:#fff;border:0;cursor:pointer;
+  display:grid;place-items:center;
+  box-shadow:
+    0 18px 40px -10px rgba(221,12,22,.6),
+    0 6px 14px -4px rgba(10,10,10,.18),
+    inset 0 1px 0 rgba(255,255,255,.35),
+    inset 0 -2px 4px rgba(0,0,0,.18);
+  transition:transform .25s var(--ease), box-shadow .25s var(--ease);
+  outline:none;-webkit-tap-highlight-color:transparent;
+  overflow:hidden;
+}
+.launcher:focus-visible{box-shadow:
+  0 0 0 4px rgba(221,12,22,.25),
+  0 18px 40px -10px rgba(221,12,22,.6),
+  0 6px 14px -4px rgba(10,10,10,.18),
+  inset 0 1px 0 rgba(255,255,255,.35);
+}
+.launcher:hover{transform:scale(1.07);box-shadow:
+  0 24px 50px -10px rgba(221,12,22,.7),
+  0 8px 18px -4px rgba(10,10,10,.22),
+  inset 0 1px 0 rgba(255,255,255,.4),
+  inset 0 -2px 4px rgba(0,0,0,.2);
+}
+.launcher:active{transform:scale(.96)}
+
+/* Inner glossy glow */
+.launcher-glow{
+  position:absolute;inset:6px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), transparent 55%);
+}
+/* Sweeping shine animation */
+.launcher-shine{
+  position:absolute;top:-50%;left:-50%;width:200%;height:200%;pointer-events:none;
+  background:linear-gradient(115deg, transparent 40%, rgba(255,255,255,.35) 48%, rgba(255,255,255,.35) 52%, transparent 60%);
+  transform:translateX(-100%);
+  animation:shine 5s ease-in-out infinite;
+}
+@keyframes shine{0%,80%{transform:translateX(-100%)}90%,100%{transform:translateX(100%)}}
+
+/* Icons (Bob hammer / close) */
+.launcher .icon-hammer,.launcher .icon-close{position:absolute;transition:transform .35s var(--ease), opacity .2s}
+.launcher .icon-hammer{
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));
+  transform-origin:75% 25%;
+  animation:hammerTap 3.4s ease-in-out infinite;
+}
+@keyframes hammerTap{
+  0%,82%,100%{transform:rotate(0)}
+  86%{transform:rotate(-22deg)}
+  90%{transform:rotate(8deg)}
+  94%{transform:rotate(-3deg)}
+}
+.launcher .icon-close{transform:rotate(45deg) scale(0);opacity:0}
+.launcher.open .icon-hammer{transform:rotate(-90deg) scale(0);opacity:0;animation:none}
+.launcher.open .icon-close{transform:rotate(0) scale(1);opacity:1}
+
+/* Online green dot */
+.launcher-online{
+  position:absolute;bottom:5px;right:5px;width:14px;height:14px;border-radius:50%;
+  background:var(--green);border:2.5px solid #fff;
+  box-shadow:0 2px 6px rgba(0,0,0,.25);
+  z-index:2;
+}
+.launcher-online::after{
+  content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--green);
+  opacity:.5;animation:pulse 1.8s ease-out infinite;
+}
+
+/* Notification badge */
+.launcher-badge{
+  position:absolute;top:-2px;right:-2px;min-width:22px;height:22px;border-radius:11px;
+  background:var(--ink);color:#fff;font-size:11px;font-weight:800;
+  display:grid;place-items:center;padding:0 6px;
+  box-shadow:0 4px 10px rgba(0,0,0,.25);
+  border:2px solid #fff;z-index:3;
+  animation:badgeBounce .6s var(--ease) .8s both;
+}
+@keyframes badgeBounce{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.launcher.open .launcher-badge,.launcher.open .launcher-online{display:none}
+
+/* Outer pulse ring */
+.launcher-pulse{
+  position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--red);
+  opacity:.45;animation:pulse 2.2s ease-out infinite;pointer-events:none;
+}
+.launcher.open .launcher-pulse{display:none}
+@keyframes pulse{0%{transform:scale(.78);opacity:.55}100%{transform:scale(1.5);opacity:0}}
+
+/* ───── Panel ───── */
+.panel{
+  position:fixed;bottom:104px;right:24px;z-index:60;
+  width:420px;max-width:calc(100vw - 32px);
+  height:680px;max-height:calc(100vh - 140px);
+  background:#fff;border-radius:24px;overflow:hidden;
+  box-shadow:var(--shadow-lg);
+  display:flex;flex-direction:column;
+  transform:translateY(20px) scale(.96);opacity:0;pointer-events:none;
+  transform-origin:bottom right;
+  transition:transform .35s var(--ease), opacity .25s;
+}
+.panel.open{transform:translateY(0) scale(1);opacity:1;pointer-events:auto}
+
+/* Panel header */
+.panel-header{
+  background:linear-gradient(135deg,#0a0a0a 0%, #1a1f28 60%, #2a1015 100%);
+  color:#fff;padding:16px 18px;flex-shrink:0;
+  display:flex;align-items:center;gap:12px;
+  position:relative;overflow:hidden;
+}
+.panel-header::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(221,12,22,.55), transparent 55%),
+    radial-gradient(circle at 30% 100%, rgba(101,188,123,.1), transparent 50%);
+}
+.panel-header::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;
+  background-image:radial-gradient(rgba(255,255,255,.7) .8px, transparent .8px);
+  background-size:8px 8px;
+}
+.panel-logo{display:flex;align-items:center;gap:10px;flex:1;position:relative}
+.panel-logo-img{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#ff3038 0%, var(--red) 50%, var(--red-dark) 100%);position:relative;flex-shrink:0;box-shadow:0 6px 14px -4px rgba(221,12,22,.6), inset 0 1px 0 rgba(255,255,255,.25)}
+.panel-logo-img svg{display:block}
+.panel-logo-text{font-weight:800;font-size:14.5px;line-height:1.1}
+.panel-logo-text small{display:block;font-weight:500;font-size:11px;color:rgba(255,255,255,.65);margin-top:2px}
+.panel-logo-text small .samify-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--green);margin-right:5px;vertical-align:middle}
+.back-btn,.close-btn{
+  width:32px;height:32px;border-radius:9px;border:0;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;
+  transition:background .2s;position:relative;
+}
+.back-btn:hover,.close-btn:hover{background:rgba(255,255,255,.2)}
+.back-btn{display:none}
+.back-btn.active{display:grid}
+
+/* Screens container */
+.screens{flex:1;overflow:hidden;position:relative;background:var(--cream-2)}
+.screen{
+  position:absolute;inset:0;overflow-y:auto;padding:20px;
+  opacity:0;transform:translateX(20px);pointer-events:none;
+  transition:opacity .3s var(--ease), transform .3s var(--ease);
+}
+.screen.active{opacity:1;transform:translateX(0);pointer-events:auto}
+.screen::-webkit-scrollbar{width:5px}
+.screen::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+
+/* Section title pattern */
+.section-title{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.section-title-bar{width:3px;height:14px;background:var(--red);border-radius:2px}
+.section-title-text{font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+
+/* ───── NIVELL HERO (animated "what we do" ruta) ───── */
+.nv-hero{
+  position:relative;background:linear-gradient(135deg,#0a0a0a 0%,#15191f 35%,#1a1f28 65%,#2a1015 100%);
+  border-radius:20px;padding:14px 16px 14px;color:#fff;margin-bottom:12px;
+  overflow:hidden;box-shadow:0 24px 50px -20px rgba(10,10,10,.6), 0 0 0 1px rgba(255,255,255,.04);
+  animation:slideDown .6s var(--ease) both;
+}
+/* Geometric decoration (Samify-inspired) */
+.nv-deco{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.nv-deco .d{position:absolute;color:rgba(255,255,255,.08)}
+.nv-deco .d-hammer{top:-6px;right:14%;color:rgba(255,179,71,.18);transform:rotate(35deg);animation:dFloat1 7s ease-in-out infinite}
+.nv-deco .d-screw{bottom:62px;right:8px;color:rgba(255,255,255,.1);animation:dFloat2 6s ease-in-out infinite}
+.nv-deco .d-level{top:22px;right:42%;color:rgba(101,188,123,.14);animation:dFloat3 8s ease-in-out infinite;transform:rotate(-12deg)}
+.nv-deco .d-circle{width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(221,12,22,.18),transparent 70%);top:-30px;right:-30px}
+.nv-deco .d-hex{width:14px;height:14px;background:rgba(255,179,71,.25);left:78%;top:36px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);animation:dRot 9s linear infinite}
+.nv-deco .d-dot{width:4px;height:4px;border-radius:50%;background:rgba(101,188,123,.6);left:50%;top:18px;box-shadow:0 0 8px rgba(101,188,123,.5)}
+@keyframes dFloat1{0%,100%{transform:rotate(35deg) translateY(0)}50%{transform:rotate(40deg) translateY(-4px)}}
+@keyframes dFloat2{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(8deg)}}
+@keyframes dFloat3{0%,100%{transform:rotate(-12deg) translateX(0)}50%{transform:rotate(-8deg) translateX(-4px)}}
+@keyframes dRot{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.nv-hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.06;background-image:radial-gradient(rgba(255,255,255,.7) .8px,transparent .8px);background-size:9px 9px}
+
+/* Animated floor cross-section (the killer visual) */
+.nv-anim{position:relative;width:100%;height:62px;margin-bottom:10px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.03) 0%,rgba(255,255,255,0) 100%)}
+.nv-anim svg{width:100%;height:100%;display:block}
+.nv-anim .floor-bad{animation:badShow 6s ease-in-out infinite}
+.nv-anim .floor-good{animation:goodShow 6s ease-in-out infinite;filter:drop-shadow(0 2px 6px rgba(221,12,22,.5))}
+.nv-anim .floor-beam{animation:goodShow 6s ease-in-out infinite}
+.nv-anim .floor-screws .scr{opacity:0;animation:scrShow 6s ease-in-out infinite}
+.nv-anim .floor-screws .scr:nth-child(1){animation-delay:0s}
+.nv-anim .floor-screws .scr:nth-child(2){animation-delay:.15s}
+.nv-anim .floor-screws .scr:nth-child(3){animation-delay:.3s}
+.nv-anim .floor-screws .scr:nth-child(4){animation-delay:.45s}
+.nv-anim .floor-screws .scr:nth-child(5){animation-delay:.6s}
+.nv-anim .floor-screws .scr:nth-child(6){animation-delay:.75s}
+.nv-anim .floor-spark{animation:sparkShow 6s ease-in-out infinite;transform-origin:center}
+@keyframes badShow{0%,30%{opacity:1}50%,90%{opacity:0}100%{opacity:1}}
+@keyframes goodShow{0%,40%{opacity:0}55%,90%{opacity:1}100%{opacity:0}}
+@keyframes scrShow{0%,30%{opacity:0;transform:translateY(8px)}50%,90%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(8px)}}
+@keyframes sparkShow{0%,40%{opacity:0;transform:scale(0)}45%{opacity:1;transform:scale(2.5)}55%,100%{opacity:0;transform:scale(0)}}
+
+/* Hero text */
+.nv-text{position:relative;padding:0 4px}
+.nv-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;font-weight:800;letter-spacing:.16em;color:#ffb347;background:rgba(255,179,71,.1);padding:4px 9px;border-radius:6px;margin-bottom:6px}
+.nv-title{font-family:'Montserrat';font-weight:900;font-size:21px;letter-spacing:-.02em;line-height:1.05;margin:0 0 6px}
+.nv-title span{background:linear-gradient(135deg,#ff3845 0%,#dd0c16 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nv-counter{display:flex;align-items:baseline;gap:5px;margin-bottom:12px}
+.nv-num{font-family:'JetBrains Mono';font-weight:700;font-size:15px;color:#fff;font-variant-numeric:tabular-nums}
+.nv-suf{font-size:11px;color:rgba(255,255,255,.55);font-weight:500}
+
+/* Bob inline strip inside hero */
+.nv-bob{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+  border-radius:11px;backdrop-filter:blur(10px);
+}
+.nv-bob-avatar{
+  position:relative;width:30px;height:30px;border-radius:9px;flex-shrink:0;
+  background:linear-gradient(135deg,#ff3845,var(--red));
+  display:grid;place-items:center;box-shadow:0 4px 10px -2px rgba(221,12,22,.5)
+}
+.nv-bob-dot{position:absolute;bottom:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--green);border:2px solid #1a1f28}
+.nv-bob-msg{flex:1;line-height:1.2}
+.nv-bob-msg strong{display:block;font-size:12.5px;font-weight:700;color:#fff;display:flex;align-items:center;gap:4px}
+.nv-bob-msg .wave{display:inline-block;animation:wave 2s ease-in-out infinite;transform-origin:70% 70%;font-size:13px}
+.nv-bob-msg small{display:block;font-size:11px;color:rgba(255,255,255,.6);margin-top:2px;font-weight:500}
+@keyframes wave{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(14deg)}20%{transform:rotate(-8deg)}40%{transform:rotate(8deg)}50%{transform:rotate(-4deg)}}
+
+/* ───── (legacy) BOB CARD ───── */
+.bob-card{
+  position:relative;background:linear-gradient(135deg,#0f1419 0%,#1f2733 60%,#2a1a1f 100%);
+  border-radius:18px;padding:18px 18px 18px 76px;color:#fff;margin-bottom:12px;
+  overflow:hidden;box-shadow:0 16px 36px -16px rgba(10,10,10,.5);
+  animation:slideDown .6s var(--ease) both;
+}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.bob-card::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(221,12,22,.55), transparent 50%),
+    radial-gradient(circle at 0% 100%, rgba(101,188,123,.18), transparent 50%);
+}
+.bob-card::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.06;
+  background-image:radial-gradient(rgba(255,255,255,.6) .8px, transparent .8px);
+  background-size:8px 8px;
+}
+.bob-avatar-lg{
+  position:absolute;left:18px;top:50%;transform:translateY(-50%);
+  width:48px;height:48px;border-radius:14px;
+  background:linear-gradient(135deg,#ff3845 0%,var(--red) 50%,var(--red-dark) 100%);
+  display:grid;place-items:center;
+  box-shadow:0 8px 20px -4px rgba(221,12,22,.7), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.bob-pulse{position:absolute;bottom:-2px;right:-2px;width:14px;height:14px;border-radius:50%;background:var(--green);border:2.5px solid #1a1f28}
+.bob-pulse::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--green);opacity:.5;animation:bobPing 2s ease-out infinite}
+@keyframes bobPing{0%{transform:scale(.6);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+.bob-card-text{position:relative}
+.bob-card-text h2{margin:0 0 4px;font-size:17px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+.bob-card-text .wave{display:inline-block;animation:wave 2s ease-in-out infinite;transform-origin:70% 70%}
+.bob-card-text p{margin:0;font-size:12.5px;color:rgba(255,255,255,.72);line-height:1.5}
+
+/* CHAT QUICKSTART */
+.chat-quickstart{
+  background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;
+  margin-bottom:12px;box-shadow:var(--shadow-sm);
+  animation:slideDown .6s var(--ease) both .08s;
+}
+.qs-suggestions{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:10px;scrollbar-width:none}
+.qs-suggestions::-webkit-scrollbar{display:none}
+.qs-chip{
+  flex-shrink:0;background:var(--cream);border:1px solid var(--line);color:var(--ink-2);
+  padding:8px 13px;border-radius:999px;font-size:12px;font-weight:600;font-family:inherit;
+  cursor:pointer;transition:all .2s var(--ease);white-space:nowrap;
+}
+.qs-chip:hover{background:var(--ink);color:#fff;border-color:var(--ink);transform:translateY(-1px)}
+.qs-input-wrap{
+  display:flex;align-items:center;gap:8px;background:var(--cream-2);
+  border:1.5px solid var(--line);border-radius:13px;padding:4px 4px 4px 12px;
+  cursor:pointer;transition:border-color .2s;
+}
+.qs-input-wrap:hover{border-color:var(--red)}
+.qs-hat{color:var(--red);display:flex}
+.qs-input-wrap input{
+  flex:1;border:0;background:transparent;outline:0;font-family:inherit;
+  font-size:13.5px;color:var(--ink);padding:9px 0;cursor:pointer;
+}
+.qs-input-wrap input::placeholder{color:var(--ink-4)}
+.qs-send{
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg,#ff3845,var(--red));color:#fff;
+  border:0;cursor:pointer;display:grid;place-items:center;
+  box-shadow:0 4px 10px -2px rgba(221,12,22,.5);transition:all .2s;
+}
+.qs-send:hover{transform:scale(1.05);box-shadow:0 6px 14px -2px rgba(221,12,22,.6)}
+
+/* HOME STATS ROW */
+.home-stats-row{
+  display:flex;align-items:stretch;gap:0;background:var(--cream);
+  border-radius:14px;padding:14px 6px;margin-bottom:18px;
+  animation:slideDown .6s var(--ease) both .16s;
+}
+.hs{flex:1;text-align:center}
+.hs-num{
+  font-family:'Montserrat';font-weight:900;font-size:20px;letter-spacing:-.02em;line-height:1;
+  color:var(--ink);
+}
+.hs-num span{color:var(--red);margin-left:1px}
+.hs-lbl{font-size:10.5px;color:var(--ink-3);margin-top:5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.hs-divider{flex:0 0 1px;background:linear-gradient(180deg,transparent,var(--line) 30%,var(--line) 70%,transparent)}
+
+.tile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.tile-grid .tile{animation:tileIn .55s var(--ease) both}
+.tile-grid .tile:nth-child(1){animation-delay:.24s}
+.tile-grid .tile:nth-child(2){animation-delay:.30s}
+.tile-grid .tile:nth-child(3){animation-delay:.34s}
+.tile-grid .tile:nth-child(4){animation-delay:.38s}
+.tile-grid .tile:nth-child(5){animation-delay:.42s}
+.tile-grid .tile:nth-child(6){animation-delay:.46s}
+.tile-grid .tile:nth-child(7){animation-delay:.50s}
+@keyframes tileIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tile{
+  background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;
+  cursor:pointer;text-align:left;font-family:inherit;
+  display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden;
+  transition:all .25s var(--ease);
+}
+.tile:hover{border-color:var(--ink);transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.tile:active{transform:translateY(0) scale(.98)}
+.tile.featured{
+  background:linear-gradient(135deg,#0f1419 0%, #1f2733 60%, #2a1a1f 100%);
+  color:#fff;grid-column:span 2;border:0;min-height:106px;
+}
+.tile.featured:hover{transform:translateY(-2px);box-shadow:0 18px 40px -12px rgba(221,12,22,.45)}
+.tile.featured::after{content:"";position:absolute;top:-40px;right:-40px;width:160px;height:160px;background:radial-gradient(circle,rgba(221,12,22,.45),transparent 65%);pointer-events:none}
+.tile.featured .tile-sub{color:rgba(255,255,255,.72)}
+.tile.featured .tile-icon{background:linear-gradient(135deg,#ff3845,var(--red));color:#fff;box-shadow:0 4px 10px -2px rgba(221,12,22,.5)}
+.tile-icon{width:32px;height:32px;border-radius:8px;background:var(--red-soft);color:var(--red);display:grid;place-items:center;flex-shrink:0}
+.tile.featured .tile-icon{background:var(--red);color:#fff}
+.tile-label{font-size:13px;font-weight:700;letter-spacing:-.005em}
+.tile-sub{font-size:11.5px;color:var(--ink-3);font-weight:500;line-height:1.4}
+.tile.featured .tile-sub{color:rgba(255,255,255,.7)}
+.tile-badge{position:absolute;top:10px;right:10px;font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--red);color:#fff;padding:3px 7px;border-radius:6px;z-index:2}
+.tile-badge.gold{background:linear-gradient(135deg,#f5c842,#e0a020);color:#3a2a00;text-shadow:0 1px 0 rgba(255,255,255,.3)}
+.tile-live{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--green);font-weight:600;margin-top:2px}
+.tile-live-dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.tile-live-dot::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--green);opacity:.5;animation:tdot 1.5s ease-out infinite}
+@keyframes tdot{0%{transform:scale(.5);opacity:.6}100%{transform:scale(2.5);opacity:0}}
+
+.trust-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.trust-badge{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-3);background:var(--cream);padding:5px 9px;border-radius:999px;font-weight:600}
+.trust-badge svg{color:var(--green)}
+
+/* ───── PIPE-VIZ-equivalent: GOLV-VIZ ───── */
+.floor-viz-wrap{background:#fff;border-radius:14px;padding:18px;border:1px solid var(--line);margin-bottom:14px}
+.floor-viz-intro{font-size:12.5px;color:var(--ink-3);margin:0 0 12px;line-height:1.5}
+.floor-viz{
+  width:100%;height:200px;background:linear-gradient(180deg,#FAFAFA 0%,#F0EDE8 100%);
+  border-radius:10px;overflow:hidden;position:relative;border:1px solid var(--line);
+}
+.floor-viz svg{width:100%;height:100%;display:block}
+.floor-controls{margin-top:14px}
+.floor-toggle{display:flex;background:var(--cream);border-radius:10px;padding:3px;margin-bottom:14px}
+.floor-toggle-btn{
+  flex:1;padding:9px;border:0;background:transparent;font-family:inherit;
+  font-size:12.5px;font-weight:700;cursor:pointer;border-radius:8px;
+  color:var(--ink-3);transition:all .2s;
+}
+.floor-toggle-btn.active{background:#fff;color:var(--ink);box-shadow:var(--shadow-sm)}
+.floor-toggle-btn.active.with-nivell{color:var(--red)}
+.floor-slider-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.floor-slider-row label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);min-width:90px}
+.floor-slider{
+  flex:1;-webkit-appearance:none;appearance:none;height:6px;background:var(--line);
+  border-radius:3px;outline:none;
+}
+.floor-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;
+  background:var(--red);cursor:pointer;border:3px solid #fff;
+  box-shadow:0 2px 6px rgba(221,12,22,.4);
+}
+.floor-slider-val{
+  font-family:'JetBrains Mono';font-weight:700;font-size:13px;color:var(--ink);
+  min-width:54px;text-align:right;
+}
+.floor-insight{
+  margin-top:14px;padding:12px 14px;background:var(--cream);border-radius:10px;
+  font-size:12px;color:var(--ink-2);line-height:1.5;display:flex;gap:10px;align-items:flex-start;
+}
+.floor-insight svg{color:var(--red);flex-shrink:0;margin-top:1px}
+.floor-insight strong{color:var(--ink);display:block;margin-bottom:2px;font-weight:700}
+
+/* Status pills */
+.status-row{display:flex;gap:8px;margin-bottom:14px}
+.status-pill{
+  flex:1;padding:10px;border-radius:10px;text-align:center;
+  font-size:11px;font-weight:700;
+}
+.status-pill .lbl{display:block;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin-bottom:3px}
+.status-pill.bad{background:var(--red-soft);color:var(--red)}
+.status-pill.warn{background:#fff5d6;color:#9a6b00}
+.status-pill.ok{background:var(--green-soft);color:#137a33}
+
+/* ───── CALCULATOR ───── */
+.calc-tabs{display:flex;background:var(--cream);border-radius:10px;padding:3px;margin-bottom:16px}
+.calc-tab{
+  flex:1;padding:10px;border:0;background:transparent;font-family:inherit;
+  font-size:12.5px;font-weight:700;cursor:pointer;border-radius:8px;color:var(--ink-3);
+  transition:all .2s;
+}
+.calc-tab.active{background:#fff;color:var(--ink);box-shadow:var(--shadow-sm)}
+.calc-controls{margin-bottom:16px}
+.calc-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.calc-label-value{font-family:'JetBrains Mono';font-weight:700;font-size:14px;color:var(--ink)}
+.calc-slider{
+  width:100%;-webkit-appearance:none;appearance:none;height:6px;background:var(--line);
+  border-radius:3px;outline:none;margin-bottom:18px;
+}
+.calc-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;
+  background:var(--red);cursor:pointer;border:3px solid #fff;
+  box-shadow:0 2px 8px rgba(221,12,22,.4);
+}
+.calc-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.calc-card{
+  background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;
+  position:relative;
+}
+.calc-card.match{border-color:var(--red);background:linear-gradient(180deg,#fff,#FFF7F8)}
+.calc-card.match::before{
+  content:"BÄST";position:absolute;top:-8px;left:50%;transform:translateX(-50%);
+  background:var(--red);color:#fff;font-size:9px;font-weight:800;
+  padding:3px 8px;border-radius:5px;letter-spacing:.08em;
+}
+.calc-card-label{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin-bottom:8px}
+.calc-card.match .calc-card-label{color:var(--red)}
+.calc-card-title{font-size:14px;font-weight:700;margin-bottom:10px}
+.calc-card-price{font-family:'Montserrat';font-weight:900;font-size:22px;letter-spacing:-.02em;line-height:1}
+.calc-card-unit{font-size:10.5px;color:var(--ink-3);margin-top:3px;font-weight:600}
+.calc-card-meta{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.calc-card-meta-row{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px}
+.calc-card-meta-k{color:var(--ink-3)}
+.calc-card-meta-v{font-weight:700;color:var(--ink)}
+
+.calc-savings{
+  background:var(--ink);color:#fff;border-radius:14px;padding:18px;text-align:center;
+  position:relative;overflow:hidden;
+}
+.calc-savings::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 100% 0%, rgba(221,12,22,.3), transparent 60%);pointer-events:none}
+.calc-savings-label{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.7;position:relative}
+.calc-savings-value{font-family:'Montserrat';font-weight:900;font-size:34px;letter-spacing:-.02em;margin:6px 0 4px;color:var(--red);position:relative}
+.calc-savings-sub{font-size:11.5px;opacity:.7;position:relative}
+
+/* ───── QUIZ ───── */
+.quiz-progress{display:flex;gap:6px;margin-bottom:18px}
+.quiz-progress-step{flex:1;height:4px;background:var(--line);border-radius:2px;transition:background .3s}
+.quiz-progress-step.done{background:var(--red)}
+.quiz-progress-step.current{background:var(--ink)}
+.quiz-question{font-size:18px;font-weight:800;letter-spacing:-.01em;margin:0 0 14px;line-height:1.3}
+.quiz-hint{font-size:12px;color:var(--ink-3);margin:0 0 16px}
+.quiz-options{display:flex;flex-direction:column;gap:8px}
+.quiz-option{
+  background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:13px 14px;
+  cursor:pointer;font-family:inherit;text-align:left;display:flex;align-items:center;gap:12px;
+  transition:all .2s var(--ease);
+}
+.quiz-option:hover{border-color:var(--ink)}
+.quiz-option.selected{border-color:var(--red);background:#FFF7F8}
+.quiz-option-check{
+  width:20px;height:20px;border-radius:50%;border:2px solid var(--line);
+  flex-shrink:0;display:grid;place-items:center;transition:all .2s;
+}
+.quiz-option.selected .quiz-option-check{border-color:var(--red);background:var(--red)}
+.quiz-option-check svg{opacity:0;transition:opacity .2s;color:#fff}
+.quiz-option.selected .quiz-option-check svg{opacity:1}
+.quiz-option-label{font-size:14px;font-weight:600}
+.quiz-option-sub{display:block;font-size:11.5px;color:var(--ink-3);margin-top:2px;font-weight:500}
+
+.quiz-result-hero{
+  background:linear-gradient(135deg,var(--ink) 0%, #1a1a1a 100%);
+  color:#fff;border-radius:14px;padding:20px;margin-bottom:14px;position:relative;overflow:hidden;
+}
+.quiz-result-hero::after{content:"";position:absolute;top:-40px;right:-40px;width:160px;height:160px;background:radial-gradient(circle,rgba(221,12,22,.4),transparent 70%);pointer-events:none}
+.quiz-result-label{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin-bottom:6px;position:relative}
+.quiz-result-title{font-size:22px;font-weight:900;letter-spacing:-.02em;line-height:1.1;margin:0 0 8px;position:relative}
+.quiz-result-body{font-size:13px;line-height:1.55;color:rgba(255,255,255,.8);margin:0;position:relative}
+
+/* ───── PRODUCTS ───── */
+.prod{
+  background:#fff;border:1px solid var(--line);border-radius:16px;
+  overflow:hidden;margin-bottom:12px;
+  transition:transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
+}
+.prod:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:transparent}
+.prod-img{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--line-2)}
+.prod-img img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
+.prod:hover .prod-img img{transform:scale(1.06)}
+.prod-badge{
+  position:absolute;top:10px;left:10px;font-size:10px;font-weight:800;
+  background:rgba(0,0,0,.75);color:#fff;padding:5px 10px;border-radius:6px;
+  letter-spacing:.06em;backdrop-filter:blur(10px);
+}
+.prod-badge.new{background:linear-gradient(135deg,#ff3845,var(--red));box-shadow:0 4px 10px -2px rgba(221,12,22,.5)}
+.prod-body{padding:14px 16px 16px}
+.prod-tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--red);margin-bottom:6px}
+.prod-title{font-family:'Montserrat';font-weight:800;font-size:18px;letter-spacing:-.015em;margin:0 0 4px;line-height:1.15}
+.prod-tagline{font-size:13px;color:var(--ink-2);margin:0 0 12px;line-height:1.45;font-weight:500}
+.prod-bullets{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:7px}
+.prod-bullets li{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.prod-bullets svg{color:var(--green);flex-shrink:0;margin-top:2px}
+.prod-actions{display:flex;gap:8px}
+.prod-actions .btn{padding:10px 14px;font-size:12.5px;flex:1}
+
+/* Hero product card (Nivellskruven) */
+.prod-hero{
+  position:relative;background:linear-gradient(135deg,#0f1419 0%,#1a1f28 50%,#2a1015 100%);
+  color:#fff;border:0;padding:22px 22px 20px;border-radius:18px;overflow:hidden;
+}
+.prod-hero:hover{transform:translateY(-2px);box-shadow:0 24px 50px -16px rgba(221,12,22,.4)}
+.prod-hero-bg{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(221,12,22,.5), transparent 55%),
+    radial-gradient(circle at 0% 100%, rgba(101,188,123,.12), transparent 55%);
+}
+.prod-hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.08;
+  background-image:radial-gradient(rgba(255,255,255,.6) .8px, transparent .8px);
+  background-size:8px 8px;
+}
+.prod-hero > *{position:relative;z-index:1}
+.prod-hero .prod-tag{color:#ffb347;background:rgba(255,179,71,.12);padding:4px 9px;border-radius:6px}
+.prod-hero .prod-title{font-size:24px;color:#fff;margin-bottom:6px}
+.prod-hero .prod-tagline{color:rgba(255,255,255,.78);font-size:13.5px;margin-bottom:14px}
+.prod-hero .prod-bullets li{color:rgba(255,255,255,.85)}
+.prod-hero .prod-bullets svg{color:#5fdc7e}
+.prod-hero .btn.ghost{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.18);backdrop-filter:blur(10px)}
+.prod-hero .btn.ghost:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3)}
+
+.prod-footer{
+  margin-top:18px;padding:18px;background:var(--cream);border-radius:14px;text-align:center;
+}
+
+/* ───── BOOKING / FORM ───── */
+.form-group{margin-bottom:12px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);margin-bottom:6px}
+.form-input,.form-select,textarea.form-input{
+  width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;
+  font-size:14px;font-family:inherit;color:var(--ink);background:#fff;
+  transition:border-color .2s;
+}
+.form-input:focus,.form-select:focus,textarea.form-input:focus{outline:0;border-color:var(--red)}
+textarea.form-input{resize:vertical;min-height:70px}
+
+.area-grid{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.area-pill{
+  background:#fff;border:1.5px solid var(--line);border-radius:999px;
+  padding:7px 13px;font-size:12.5px;font-weight:600;color:var(--ink-2);
+  cursor:pointer;font-family:inherit;transition:all .2s;
+}
+.area-pill:hover{border-color:var(--ink)}
+.area-pill.selected{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.area-confirm{
+  background:var(--green-soft);border:1px solid #b0e6c0;border-radius:11px;padding:12px 14px;
+  display:flex;gap:10px;align-items:center;margin-top:12px;
+}
+.area-confirm-check{width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.area-confirm-text{font-size:12px;color:#137a33;line-height:1.4}
+.area-confirm-name{font-weight:800;font-size:13px;color:#0e5a26;display:block}
+
+.booking-success{padding:30px 20px;text-align:center}
+.booking-success-icon{
+  width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;
+  display:grid;place-items:center;margin:0 auto 16px;
+  animation:popIn .5s var(--ease);
+}
+@keyframes popIn{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.booking-success-title{font-size:22px;font-weight:900;letter-spacing:-.01em;margin:0 0 8px}
+.booking-success-body{font-size:13.5px;color:var(--ink-3);line-height:1.55;margin:0 0 22px}
+.info-row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin-bottom:8px}
+.info-row-icon{width:36px;height:36px;border-radius:9px;background:var(--cream);color:var(--ink);display:grid;place-items:center;flex-shrink:0}
+.info-row-content{flex:1;text-align:left}
+.info-row-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-bottom:2px}
+.info-row-value{font-size:13.5px;font-weight:700;color:var(--ink)}
+
+/* ───── CONTACT ───── */
+.contact-card{
+  background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;
+  display:flex;align-items:center;gap:12px;margin-bottom:8px;cursor:pointer;
+  transition:all .2s var(--ease);text-decoration:none;color:inherit;
+}
+.contact-card:hover{border-color:var(--ink);transform:translateY(-1px)}
+.contact-card-icon{width:42px;height:42px;border-radius:10px;background:var(--red-soft);color:var(--red);display:grid;place-items:center;flex-shrink:0}
+.contact-card-content{flex:1}
+.contact-card-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-bottom:2px}
+.contact-card-value{font-size:14.5px;font-weight:700;color:var(--ink)}
+.contact-card-arrow{color:var(--ink-3)}
+
+/* ───── PROCESS ───── */
+.process-step{
+  display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);position:relative;
+}
+.process-step:last-child{border-bottom:0}
+.process-num{
+  width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;
+  display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0;
+  font-family:'JetBrains Mono';
+}
+.process-step.current .process-num{background:var(--red);box-shadow:0 0 0 4px var(--red-soft)}
+.process-step.done .process-num{background:var(--green)}
+.process-content{flex:1;padding-top:4px}
+.process-title{font-size:14px;font-weight:700;margin:0 0 4px}
+.process-desc{font-size:12.5px;color:var(--ink-3);line-height:1.5;margin:0}
+.process-time{font-size:10.5px;font-weight:700;color:var(--red);margin-top:6px;text-transform:uppercase;letter-spacing:.08em}
+
+/* ───── REVIEWS ───── */
+.review-hero{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px;text-align:center}
+.review-rating{display:flex;align-items:baseline;justify-content:center;gap:4px;margin-bottom:6px}
+.review-rating-num{font-family:'Montserrat';font-weight:900;font-size:42px;letter-spacing:-.02em;line-height:1}
+.review-rating-max{font-size:14px;color:var(--ink-3);font-weight:600}
+.review-stars{color:var(--warn);font-size:16px;letter-spacing:2px;margin-bottom:6px}
+.review-source{font-size:11.5px;color:var(--ink-3);font-weight:600}
+.testimonial{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:8px}
+.testimonial-quote{font-size:13.5px;line-height:1.55;color:var(--ink-2);margin:0 0 10px;font-style:italic}
+.testimonial-meta{display:flex;align-items:center;gap:10px}
+.testimonial-who{font-weight:700;font-size:12.5px}
+.testimonial-where{font-size:11px;color:var(--ink-3);font-weight:600}
+.testimonial-context{margin-left:auto;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--red);background:var(--red-soft);padding:4px 8px;border-radius:6px}
+
+/* ───── CHAT (impressive redesign) ───── */
+.chat-screen{
+  display:flex;flex-direction:column;height:100%;padding:0;
+  background:
+    /* Subtle floor-line pattern */
+    repeating-linear-gradient(180deg, transparent 0, transparent 39px, rgba(10,10,10,.025) 39px, rgba(10,10,10,.025) 40px),
+    /* Faint hammer watermark bottom-right */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 24 24' fill='none' stroke='%23dd0c16' stroke-width='1' stroke-linecap='round' stroke-linejoin='round' opacity='0.05'><path d='M14.5 8.5l-3.5 3.5M2.5 21.5l8-8M14.5 2.5l7 7-3 3-7-7 3-3z'/></svg>") no-repeat right 16px bottom 78px,
+    var(--cream-2);
+}
+
+/* Hero strip on top of chat */
+.chat-hero{
+  position:relative;background:linear-gradient(135deg,#0a0a0a 0%,#15191f 50%,#2a1015 100%);
+  margin:0;padding:14px 16px 12px;flex-shrink:0;overflow:hidden;
+}
+.chat-hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 100% 0%, rgba(221,12,22,.4), transparent 55%);
+}
+.chat-hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.06;
+  background-image:radial-gradient(rgba(255,255,255,.7) .8px,transparent .8px);
+  background-size:9px 9px;
+}
+.chat-hero-anim{position:relative;height:50px}
+.chat-hero-anim svg:first-child{width:100%;height:100%;display:block}
+.chat-hero-anim .ch-bad{animation:badShow 6s ease-in-out infinite}
+.chat-hero-anim .ch-good,.chat-hero-anim .ch-beam{animation:goodShow 6s ease-in-out infinite}
+.chat-hero-anim .ch-good{filter:drop-shadow(0 1px 4px rgba(221,12,22,.6))}
+.chat-hero-anim .ch-screws .scr{opacity:0;animation:scrShow 6s ease-in-out infinite}
+.chat-hero-anim .ch-screws .scr:nth-child(1){animation-delay:0s}
+.chat-hero-anim .ch-screws .scr:nth-child(2){animation-delay:.12s}
+.chat-hero-anim .ch-screws .scr:nth-child(3){animation-delay:.24s}
+.chat-hero-anim .ch-screws .scr:nth-child(4){animation-delay:.36s}
+.chat-hero-anim .ch-screws .scr:nth-child(5){animation-delay:.48s}
+.chat-hero-anim .ch-screws .scr:nth-child(6){animation-delay:.6s}
+.chat-hero-anim .ch-screws .scr:nth-child(7){animation-delay:.72s}
+.ch-deco{position:absolute;color:rgba(255,255,255,.18)}
+.ch-hammer{top:-2px;right:8px;color:rgba(255,179,71,.35);animation:dFloat1 7s ease-in-out infinite;transform:rotate(35deg)}
+.ch-screw{bottom:6px;left:6px;color:rgba(255,255,255,.18);animation:dFloat2 6s ease-in-out infinite}
+
+/* Chat thread */
+.chat-thread{flex:1;overflow-y:auto;padding:16px 14px 12px}
+.chat-thread::-webkit-scrollbar{width:5px}
+.chat-thread::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+
+/* Time divider */
+.chat-time{
+  display:flex;align-items:center;gap:8px;
+  margin:14px 0 10px;font-size:10.5px;color:var(--ink-4);font-weight:600;
+  text-transform:uppercase;letter-spacing:.1em;
+}
+.chat-time::before,.chat-time::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+.chat-time:first-child{margin-top:0}
+
+/* Welcome card */
+.chat-welcome{
+  background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;
+  margin-bottom:12px;position:relative;overflow:hidden;
+  animation:fade .4s var(--ease);box-shadow:var(--shadow-sm);
+}
+.chat-welcome::before{
+  content:"";position:absolute;top:-30px;right:-30px;width:120px;height:120px;
+  background:radial-gradient(circle,rgba(221,12,22,.08),transparent 70%);pointer-events:none;
+}
+.chat-welcome-head{display:flex;gap:12px;align-items:center;margin-bottom:14px;position:relative}
+.chat-welcome-avatar{
+  width:44px;height:44px;border-radius:13px;flex-shrink:0;position:relative;
+  background:linear-gradient(135deg,#ff3845,var(--red),var(--red-dark));
+  display:grid;place-items:center;
+  box-shadow:0 8px 16px -4px rgba(221,12,22,.55), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.chat-welcome-avatar::after{
+  content:"";position:absolute;bottom:-2px;right:-2px;width:12px;height:12px;border-radius:50%;
+  background:var(--green);border:2.5px solid #fff;
+}
+.chat-welcome-meta h4{margin:0;font-size:15px;font-weight:800;letter-spacing:-.005em;display:flex;align-items:center;gap:5px}
+.chat-welcome-meta h4 .verified{color:var(--red);display:inline-flex}
+.chat-welcome-meta p{margin:2px 0 0;font-size:11.5px;color:var(--ink-3);font-weight:600}
+.chat-welcome-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;position:relative}
+.chat-welcome-stat{background:var(--cream);border-radius:9px;padding:8px;text-align:center}
+.chat-welcome-stat svg{color:var(--red);margin-bottom:3px;display:block;margin-left:auto;margin-right:auto}
+.chat-welcome-stat strong{display:block;font-size:11.5px;font-weight:700;color:var(--ink);line-height:1.1}
+.chat-welcome-stat span{display:block;font-size:9.5px;color:var(--ink-3);margin-top:2px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+
+/* Bot/User bubbles with avatar */
+.chat-row{display:flex;gap:8px;margin-bottom:10px;animation:fade .35s var(--ease)}
+.chat-row.user{flex-direction:row-reverse}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.chat-avatar{
+  width:28px;height:28px;border-radius:8px;flex-shrink:0;align-self:flex-end;
+  background:linear-gradient(135deg,#ff3845,var(--red));
+  display:grid;place-items:center;box-shadow:0 4px 8px -2px rgba(221,12,22,.4);
+}
+.chat-row.user .chat-avatar{display:none}
+.chat-row.bot + .chat-row.bot .chat-avatar{visibility:hidden}
+.chat-bubble{
+  max-width:78%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.5;
+  position:relative;
+}
+.chat-bubble.bot{
+  background:#fff;color:var(--ink);border-bottom-left-radius:4px;
+  box-shadow:0 2px 6px rgba(10,10,10,.05);border:1px solid var(--line);
+}
+.chat-bubble.user{
+  background:linear-gradient(135deg,#ff3845,var(--red));color:#fff;
+  border-bottom-right-radius:4px;
+  box-shadow:0 4px 10px -2px rgba(221,12,22,.35);
+}
+.chat-bubble strong{font-weight:700}
+.chat-bubble em{font-style:italic;opacity:.85}
+/* Reactions on bot bubbles */
+.chat-bubble.bot .reactions{
+  display:flex;gap:4px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);
+  opacity:0;transition:opacity .2s;
+}
+.chat-row.bot:hover .chat-bubble.bot .reactions,
+.chat-bubble.bot:focus-within .reactions{opacity:1}
+.chat-bubble .react{
+  width:24px;height:24px;border-radius:6px;border:1px solid var(--line);
+  background:var(--cream);cursor:pointer;font-size:12px;display:grid;place-items:center;
+  transition:all .15s;font-family:inherit;
+}
+.chat-bubble .react:hover{background:#fff;border-color:var(--red);transform:scale(1.1)}
+
+/* Typing indicator with Bob avatar */
+.chat-typing-row{display:flex;gap:8px;margin-bottom:10px;animation:fade .3s var(--ease)}
+.chat-typing{display:flex;gap:4px;padding:13px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;border-bottom-left-radius:4px;width:fit-content;align-self:flex-end;box-shadow:0 2px 6px rgba(10,10,10,.05)}
+.chat-typing-dot{width:6px;height:6px;border-radius:50%;background:var(--ink-4);animation:dot 1.2s infinite}
+.chat-typing-dot:nth-child(2){animation-delay:.15s}
+.chat-typing-dot:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
+/* Suggestion chips inside chat */
+.chat-suggestions{margin:6px 0 12px 36px}
+.chat-suggestions-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-3);margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.chat-suggestions-label svg{color:var(--red)}
+.chat-suggestion{
+  display:flex;align-items:center;justify-content:space-between;width:100%;
+  background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;
+  font-family:inherit;font-size:12.5px;font-weight:600;color:var(--ink-2);
+  cursor:pointer;margin-bottom:5px;text-align:left;transition:all .2s var(--ease);
+}
+.chat-suggestion:hover{border-color:var(--red);color:var(--red);transform:translateX(3px);box-shadow:0 4px 10px -3px rgba(221,12,22,.2)}
+.chat-suggestion-arrow{color:var(--ink-3);transition:all .2s}
+.chat-suggestion:hover .chat-suggestion-arrow{color:var(--red);transform:translateX(2px)}
+
+/* Quick action bar above input */
+.chat-quick{
+  display:flex;gap:6px;padding:10px 12px 0;flex-shrink:0;overflow-x:auto;scrollbar-width:none;
+}
+.chat-quick::-webkit-scrollbar{display:none}
+.chat-quick-btn{
+  display:inline-flex;align-items:center;gap:5px;flex-shrink:0;
+  background:#fff;border:1px solid var(--line);color:var(--ink-2);
+  padding:7px 11px;border-radius:9px;font-size:11.5px;font-weight:700;
+  font-family:inherit;cursor:pointer;transition:all .2s var(--ease);white-space:nowrap;
+}
+.chat-quick-btn:hover{background:var(--ink);color:#fff;border-color:var(--ink);transform:translateY(-1px)}
+.chat-quick-btn.primary{background:linear-gradient(135deg,#ff3845,var(--red));color:#fff;border-color:transparent;box-shadow:0 4px 10px -3px rgba(221,12,22,.5)}
+.chat-quick-btn.primary:hover{background:var(--red-dark);transform:translateY(-1px);box-shadow:0 6px 14px -3px rgba(221,12,22,.6)}
+.chat-quick-btn svg{flex-shrink:0}
+
+/* ───── BUTTONS ───── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px 18px;border-radius:11px;font-weight:700;font-size:13.5px;
+  font-family:inherit;cursor:pointer;border:0;
+  transition:all .2s var(--ease);width:100%;
+}
+.btn.red{background:var(--red);color:#fff}
+.btn.red:hover{background:var(--red-dark)}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--ink)}
+
+/* ───── PANEL FOOTER ───── */
+.panel-footer{
+  border-top:1px solid var(--line);padding:10px 14px;background:#fff;
+  display:flex;justify-content:space-between;align-items:center;flex-shrink:0;
+  font-size:10.5px;color:var(--ink-3);
+}
+.hours-box{display:flex;align-items:center;gap:6px}
+.hours-dot{width:7px;height:7px;border-radius:50%;background:var(--green);position:relative}
+.hours-dot::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--green);opacity:.3;animation:ping 1.8s ease-out infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+
+/* ───── CHAT INPUT ───── */
+.chat-input-wrap{
+  flex-shrink:0;padding:10px 14px;border-top:1px solid var(--line);background:#fff;
+  display:flex;gap:8px;align-items:flex-end;
+}
+.chat-tool{
+  width:36px;height:36px;border-radius:10px;background:var(--cream);border:1px solid var(--line);
+  color:var(--ink-2);cursor:pointer;display:grid;place-items:center;flex-shrink:0;
+  transition:all .2s var(--ease);
+}
+.chat-tool:hover{background:#fff;border-color:var(--ink);color:var(--ink);transform:translateY(-1px)}
+.chat-tool.recording{background:var(--red);color:#fff;border-color:var(--red);animation:micPulse 1.2s ease-in-out infinite}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(221,12,22,.5)}50%{box-shadow:0 0 0 6px rgba(221,12,22,0)}}
+.chat-input{
+  flex:1;border:1.5px solid var(--line);background:var(--cream-2);border-radius:11px;
+  padding:11px 13px;font-family:inherit;font-size:13.5px;color:var(--ink);
+  resize:none;outline:0;transition:border-color .2s;max-height:80px;line-height:1.4;
+}
+.chat-input:focus{border-color:var(--red);background:#fff}
+.chat-send{
+  width:40px;height:40px;border-radius:11px;background:var(--red);color:#fff;
+  border:0;cursor:pointer;display:grid;place-items:center;flex-shrink:0;
+  transition:all .2s;
+}
+.chat-send:hover{background:var(--red-dark);transform:scale(1.05)}
+
+.hidden{display:none !important}
+
+/* Mobile */
+@media (max-width:520px){
+  .panel{bottom:0;right:0;left:0;width:100%;height:100%;max-height:100vh;border-radius:0}
+  .launcher{bottom:16px;right:16px}
+}
+
+/* ═══════════════════════════════════════════════════════
+   COMPACT ASYMMETRIC BENTO — 440×640 panel, mobile-first
+   ═══════════════════════════════════════════════════════ */
+
+/* Compact panel — sized like a real chat widget */
+.panel{
+  width:440px !important; height:640px !important;
+  max-width:calc(100vw - 32px) !important;
+  max-height:calc(100vh - 130px) !important;
+}
+
+/* Header tweaks — slimmer + ellipsis-safe */
+.panel-header{padding:13px 16px}
+.panel-logo{flex:1 1 auto !important; min-width:0; overflow:hidden}
+.panel-logo-text{min-width:0}
+.panel-logo-text small{
+  display:block !important;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-size:11px;
+}
+
+/* Slimmer panel footer */
+.panel-footer{padding:7px 14px;font-size:10px;flex-shrink:0}
+
+/* Compact screen padding */
+.screen{padding:10px}
+
+/* ───── HOME: Compact asymmetric bento ───── */
+.screen[data-screen="home"]{
+  display:grid !important;
+  grid-template-columns:repeat(3, 1fr) !important;
+  grid-template-rows:1.45fr .85fr .68fr 1.05fr !important;
+  gap:7px !important;
+  overflow:hidden !important;
+  padding:10px !important;
+}
+.screen[data-screen="home"] > .section-title,
+.screen[data-screen="home"] > .trust-badges,
+.screen[data-screen="home"] > .home-stats-row{display:none !important}
+
+/* Use display:contents so tiles become direct grid items of home */
+.screen[data-screen="home"] .tile-grid{
+  display:contents !important;
+}
+
+/* HERO — top, full width, biggest card */
+.screen[data-screen="home"] .nv-hero{
+  grid-column:1 / -1 !important;
+  grid-row:1 !important;
+  margin:0 !important;
+  padding:14px 15px 12px !important;
+  display:flex; flex-direction:column;
+  gap:7px;
+  overflow:hidden; min-height:0;
+}
+.screen[data-screen="home"] .nv-floor-illustr{margin:0;flex-shrink:0}
+.screen[data-screen="home"] .nv-text{padding:0;flex-shrink:0}
+.screen[data-screen="home"] .nv-text .nv-eyebrow{margin-bottom:4px;font-size:9px}
+.screen[data-screen="home"] .nv-text .nv-title{font-size:18px;line-height:1.05;margin-bottom:5px}
+.screen[data-screen="home"] .nv-counter{margin-bottom:0}
+.screen[data-screen="home"] .nv-num{font-size:14px}
+.screen[data-screen="home"] .nv-suf{font-size:10.5px}
+.screen[data-screen="home"] .nv-bob{
+  margin-top:auto;
+  padding:7px 10px;
+  flex-shrink:0;
+}
+.screen[data-screen="home"] .nv-bob-avatar{width:24px;height:24px;border-radius:7px}
+.screen[data-screen="home"] .nv-bob-msg strong{font-size:11px}
+.screen[data-screen="home"] .nv-bob-msg small{font-size:10px;margin-top:1px}
+
+/* TILES placed individually for asymmetric bento */
+.screen[data-screen="home"] .tile{
+  margin:0 !important;
+  padding:9px 11px !important;
+  min-height:0;
+  display:flex; flex-direction:column;
+  justify-content:center;
+  align-items:flex-start;
+  gap:4px;
+}
+.screen[data-screen="home"] .tile-icon{width:26px;height:26px;margin-bottom:0;flex-shrink:0}
+.screen[data-screen="home"] .tile-label{font-size:11.5px;line-height:1.2;font-weight:700}
+.screen[data-screen="home"] .tile-sub{display:none}
+.screen[data-screen="home"] .tile-badge{font-size:8px;padding:2px 6px}
+
+/* Row 2: Products (2 cols) + Verkstad (1 col) */
+.screen[data-screen="home"] .tile[data-go="products"]{
+  grid-column:1 / 3 !important;
+  grid-row:2 !important;
+  display:grid !important;
+  grid-template-columns:auto 1fr !important;
+  grid-template-rows:auto auto !important;
+  align-items:center;
+  align-content:center;
+  gap:1px 12px !important;
+  padding:11px 13px !important;
+}
+.screen[data-screen="home"] .tile[data-go="products"] .tile-icon{
+  grid-column:1 !important; grid-row:1 / -1 !important;
+  width:38px !important; height:38px !important;
+}
+.screen[data-screen="home"] .tile[data-go="products"] .tile-label{
+  grid-column:2 !important; grid-row:1 !important;
+  font-size:13.5px !important;
+  margin:0 !important;
+  align-self:end;
+}
+.screen[data-screen="home"] .tile[data-go="products"] .tile-sub{
+  grid-column:2 !important; grid-row:2 !important;
+  display:block !important;
+  font-size:10.5px !important; line-height:1.3 !important;
+  color:rgba(255,255,255,.65) !important;
+  margin:0 !important;
+  align-self:start;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:100%;
+}
+
+.screen[data-screen="home"] .tile[data-go="tools"]{
+  grid-column:3 !important;
+  grid-row:2 !important;
+}
+
+/* Row 3: Three small tiles */
+.screen[data-screen="home"] .tile[data-go="booking"]{
+  grid-column:1 !important; grid-row:3 !important;
+}
+.screen[data-screen="home"] .tile[data-go="reviews"]{
+  grid-column:2 !important; grid-row:3 !important;
+}
+.screen[data-screen="home"] .tile[data-go="contact"]{
+  grid-column:3 !important; grid-row:3 !important;
+}
+.screen[data-screen="home"] .tile[data-go="booking"] .tile-icon,
+.screen[data-screen="home"] .tile[data-go="reviews"] .tile-icon,
+.screen[data-screen="home"] .tile[data-go="contact"] .tile-icon{width:22px;height:22px}
+.screen[data-screen="home"] .tile[data-go="booking"] .tile-label,
+.screen[data-screen="home"] .tile[data-go="reviews"] .tile-label,
+.screen[data-screen="home"] .tile[data-go="contact"] .tile-label{font-size:10.5px}
+
+/* Hide tiles now consolidated into Verkstad */
+.screen[data-screen="home"] .tile[data-go="viz"],
+.screen[data-screen="home"] .tile[data-go="calc"],
+.screen[data-screen="home"] .tile[data-go="process"]{display:none !important}
+
+/* CHAT QUICKSTART — bottom row, full width */
+.screen[data-screen="home"] .chat-quickstart{
+  grid-column:1 / -1 !important;
+  grid-row:4 !important;
+  margin:0 !important;
+  padding:11px 12px !important;
+  display:flex; flex-direction:column;
+  justify-content:space-between;
+  gap:7px;
+  min-height:0;
+  overflow:hidden;
+}
+.screen[data-screen="home"] .qs-suggestions{
+  position:relative;
+  flex-direction:row !important;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  gap:6px !important;
+  padding:1px 22px 6px 1px !important;
+  margin:0 !important;
+  flex-shrink:0;
+  cursor:grab;
+  user-select:none;
+  -webkit-overflow-scrolling:touch;
+  scroll-behavior:smooth;
+  /* Fade right edge to hint at more content */
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 22px), transparent 100%);
+          mask-image: linear-gradient(to right, black calc(100% - 22px), transparent 100%);
+  /* Branded thin scrollbar */
+  scrollbar-width:thin;
+  scrollbar-color:rgba(221,12,22,.35) transparent;
+}
+.screen[data-screen="home"] .qs-suggestions.dragging{cursor:grabbing;scroll-behavior:auto}
+.screen[data-screen="home"] .qs-suggestions.at-end{
+  -webkit-mask-image:none; mask-image:none;
+}
+.screen[data-screen="home"] .qs-suggestions::-webkit-scrollbar{height:3px}
+.screen[data-screen="home"] .qs-suggestions::-webkit-scrollbar-track{background:transparent}
+.screen[data-screen="home"] .qs-suggestions::-webkit-scrollbar-thumb{
+  background:rgba(221,12,22,.35); border-radius:99px;
+}
+.screen[data-screen="home"] .qs-suggestions::-webkit-scrollbar-thumb:hover{
+  background:rgba(221,12,22,.55);
+}
+.screen[data-screen="home"] .qs-chip{
+  scroll-snap-align:start;
+  flex-shrink:0 !important;
+  font-size:11px !important;
+  padding:7px 11px !important;
+  white-space:nowrap !important;
+  user-select:none;
+}
+.screen[data-screen="home"] .qs-chip:active{cursor:grabbing}
+.screen[data-screen="home"] .qs-input-wrap{padding:3px 3px 3px 11px;flex-shrink:0}
+.screen[data-screen="home"] .qs-input-wrap input{font-size:12.5px;padding:8px 0}
+
+/* ───── BOBS VERKSTAD (tools hub) ───── */
+.screen[data-screen="tools"]{
+  display:flex; flex-direction:column;
+  overflow-y:auto;
+}
+.tools-intro{
+  font-size:12.5px; line-height:1.45;
+  color:var(--ink-3);
+  margin:0 0 14px;
+}
+.tools-grid{
+  display:flex; flex-direction:column;
+  gap:10px;
+}
+.tool-card{
+  display:flex; align-items:center; gap:13px;
+  padding:14px;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:16px;
+  font-family:inherit; text-align:left;
+  cursor:pointer;
+  transition:all .25s var(--ease);
+  position:relative;
+  box-shadow:var(--shadow-sm);
+}
+.tool-card:hover{
+  border-color:var(--red);
+  transform:translateY(-2px);
+  box-shadow:0 12px 28px -10px rgba(221,12,22,.25);
+}
+.tool-card:hover .tool-card-arrow{
+  transform:translateX(4px);
+  color:var(--red);
+}
+.tool-card-icon{
+  width:46px; height:46px; border-radius:13px;
+  display:grid; place-items:center;
+  flex-shrink:0;
+}
+.tool-card-body{flex:1;min-width:0}
+.tool-card-body h3{
+  margin:0 0 3px;
+  font-size:14.5px; font-weight:800;
+  color:var(--ink); letter-spacing:-.005em;
+}
+.tool-card-body p{
+  margin:0;
+  font-size:11.5px; line-height:1.4;
+  color:var(--ink-3);
+}
+.tool-card-arrow{
+  color:var(--ink-3);
+  transition:all .25s var(--ease);
+  flex-shrink:0;
+}
+
+/* ───── Other screens — keep simple vertical scroll at narrow widths ───── */
+.screen[data-screen="viz"],
+.screen[data-screen="calc"],
+.screen[data-screen="products"],
+.screen[data-screen="process"],
+.screen[data-screen="reviews"],
+.screen[data-screen="booking"],
+.screen[data-screen="contact"]{
+  overflow-y:auto;
+}
+
+/* Slightly tighter typography on these screens */
+.screen[data-screen="products"] .prod-img{height:120px}
+.screen[data-screen="calc"] .calc-savings{padding:14px 16px}
+
+/* ───── Mobile fallback: panel fullscreen ───── */
+@media (max-width:520px){
+  .panel{
+    width:100% !important; height:100% !important;
+    max-height:100vh !important;
+    border-radius:0 !important;
+    bottom:0 !important; right:0 !important; left:0 !important;
+    top:0 !important;
+  }
+  .screen[data-screen="home"]{
+    grid-template-rows:1.4fr .85fr .68fr 1.05fr !important;
+  }
+  .panel-logo-text small{font-size:10px}
+}
+</style>
+</head>
+<body>
+
+<!-- Demo stage -->
+<div class="bg-page">
+  <div class="bg-logo">
+    <div class="bg-logo-mark"></div>
+    <div class="bg-logo-text">Nivell <em>System</em></div>
+  </div>
+  <span class="bg-eyebrow">Byggare Bob · Digital golvexpert</span>
+  <h1 class="bg-title">AI-chatt + 7 verktyg. <em>Allt på 30 sekunder.</em></h1>
+  <p class="bg-sub">Träffa Byggare Bob — Nivells egna AI-assistent. Chatta, visualisera, räkna sparpotential och utforska produkter direkt i widgeten. Drivs av Samify.</p>
+  <div class="bg-stats">
+    <div><div class="bg-stat-num">8</div><div class="bg-stat-label">interaktiva verktyg</div></div>
+    <div><div class="bg-stat-num">~30s</div><div class="bg-stat-label">till lead</div></div>
+    <div><div class="bg-stat-num">24/7</div><div class="bg-stat-label">tillgänglig</div></div>
+  </div>
+  <p style="font-size:14px;color:var(--ink-3);margin:0">→ Klicka röda knappen nere till höger för att testa.</p>
+</div>
+
+<!-- Launcher -->
+<div class="launcher-wrap">
+  <span class="launcher-label show" id="launcherLabel">
+    <span class="ll-static">Bob säger:</span>
+    <span class="ll-roller">
+      <span class="ll-roller-inner">
+        <span class="ll-msg">Hej, jag är Bob! 👋</span>
+        <span class="ll-msg">Behöver du hjälp med golvet?</span>
+        <span class="ll-msg">Få offert på 30 sekunder 💬</span>
+        <span class="ll-msg">Räkna material direkt 📐</span>
+        <span class="ll-msg">Hej, jag är Bob! 👋</span>
+      </span>
+    </span>
+    <span class="ll-tail"></span>
+  </span>
+  <button class="launcher" id="launcher" aria-label="Öppna chatt med Bob">
+    <span class="launcher-glow"></span>
+    <svg class="icon-hammer" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.5 8.5l-3.5 3.5M2.5 21.5l8-8M14.5 2.5l7 7-3 3-7-7 3-3z"/>
+    </svg>
+    <svg class="icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    <span class="launcher-shine"></span>
+    <span class="launcher-online" title="Bob är online"></span>
+    <span class="launcher-badge">1</span>
+    <span class="launcher-pulse"></span>
+  </button>
+</div>
+
+<!-- Panel -->
+<aside class="panel" id="panel" aria-label="Byggare Bob widget">
+
+  <header class="panel-header">
+    <button class="back-btn" id="backBtn" aria-label="Tillbaka">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="panel-logo">
+      <div class="panel-logo-img">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;inset:7px"><path d="M2 18h20M5 18V11a7 7 0 0 1 14 0v7M9 11V9a3 3 0 0 1 6 0v2"/></svg>
+      </div>
+      <div class="panel-logo-text">
+        Byggare Bob
+        <small><span class="samify-dot"></span>30+ år · Typgodkänt · 0kg avfall</small>
+      </div>
+    </div>
+    <button class="close-btn" id="closePanel" aria-label="Stäng">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+  </header>
+
+  <div class="screens" id="screens">
+
+    <!-- ───── HOME ───── -->
+    <section class="screen active" data-screen="home">
+
+      <!-- ✨ NIVELL HERO: Animated "what we do" -->
+      <div class="nv-hero">
+        <!-- Floating decorative tools -->
+        <div class="nv-deco">
+          <svg class="d d-hammer" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 8.5l-3.5 3.5M2.5 21.5l8-8M14.5 2.5l7 7-3 3-7-7 3-3z"/></svg>
+          <svg class="d d-screw" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="3"/><path d="M12 9v12M9 13h6M9 17h6"/></svg>
+          <svg class="d d-level" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="9" width="20" height="6" rx="1"/><circle cx="12" cy="12" r="1.5"/></svg>
+          <span class="d d-circle"></span>
+          <span class="d d-hex"></span>
+          <span class="d d-dot"></span>
+        </div>
+
+        <!-- Animated floor loop -->
+        <div class="nv-anim">
+          <svg viewBox="0 0 240 70" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="conc" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#7d7468"/>
+                <stop offset="1" stop-color="#5a5248"/>
+              </linearGradient>
+              <linearGradient id="redFloor" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#ff3845"/>
+                <stop offset="1" stop-color="#dd0c16"/>
+              </linearGradient>
+            </defs>
+            <!-- Concrete base (always wavy) -->
+            <path d="M0,62 Q30,48 60,58 T120,52 T180,58 T240,54 L240,70 L0,70 Z" fill="url(#conc)"/>
+            <!-- Wavy top floor (bad state) -->
+            <path class="floor-bad" d="M0,32 Q30,18 60,28 T120,22 T180,28 T240,24" stroke="#8B5A2B" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <!-- Screws (good state) -->
+            <g class="floor-screws">
+              <g class="scr"><line x1="22" y1="55" x2="22" y2="22" stroke="#888" stroke-width="1.5"/><circle cx="22" cy="55" r="2.5" fill="#dd0c16"/></g>
+              <g class="scr"><line x1="62" y1="56" x2="62" y2="22" stroke="#888" stroke-width="1.5"/><circle cx="62" cy="56" r="2.5" fill="#dd0c16"/></g>
+              <g class="scr"><line x1="102" y1="55" x2="102" y2="22" stroke="#888" stroke-width="1.5"/><circle cx="102" cy="55" r="2.5" fill="#dd0c16"/></g>
+              <g class="scr"><line x1="142" y1="54" x2="142" y2="22" stroke="#888" stroke-width="1.5"/><circle cx="142" cy="54" r="2.5" fill="#dd0c16"/></g>
+              <g class="scr"><line x1="182" y1="56" x2="182" y2="22" stroke="#888" stroke-width="1.5"/><circle cx="182" cy="56" r="2.5" fill="#dd0c16"/></g>
+              <g class="scr"><line x1="222" y1="54" x2="222" y2="22" stroke="#888" stroke-width="1.5"/><circle cx="222" cy="54" r="2.5" fill="#dd0c16"/></g>
+            </g>
+            <!-- Reglar (beam) -->
+            <rect class="floor-beam" x="4" y="20" width="232" height="3" fill="#3a3027" rx="1"/>
+            <!-- Flat top floor (good state) -->
+            <rect class="floor-good" x="0" y="14" width="240" height="5" rx="1" fill="url(#redFloor)"/>
+            <!-- Sparkle when transitioning -->
+            <g class="floor-spark">
+              <circle cx="120" cy="16" r="1.5" fill="#fff"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Tagline + counter -->
+        <div class="nv-text">
+          <div class="nv-eyebrow">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 8.5l-3.5 3.5M2.5 21.5l8-8M14.5 2.5l7 7-3 3-7-7 3-3z"/></svg>
+            <span>SEDAN 30+ ÅR</span>
+          </div>
+          <h2 class="nv-title">Vi reglar <span>Sveriges golv.</span></h2>
+          <div class="nv-counter">
+            <span class="nv-num" id="nvCounter" data-target="30000">0</span>
+            <span class="nv-suf">+ kvm jämnat &amp; räknat</span>
+          </div>
+        </div>
+
+        <!-- Bob greeting strip -->
+        <div class="nv-bob">
+          <div class="nv-bob-avatar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20M5 18V11a7 7 0 0 1 14 0v7M9 11V9a3 3 0 0 1 6 0v2"/></svg>
+            <span class="nv-bob-dot"></span>
+          </div>
+          <div class="nv-bob-msg">
+            <strong>Bob är online <span class="wave">👋</span></strong>
+            <small>Fråga vad som helst — jag svarar direkt.</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-quickstart">
+        <div class="qs-suggestions">
+          <button class="qs-chip" data-msg="Vilket golv passar mitt projekt?">🏗️ Vilket golv passar mig?</button>
+          <button class="qs-chip" data-msg="Hur funkar Nivellskruven?">🔩 Hur funkar Nivellskruven?</button>
+          <button class="qs-chip" data-msg="Tål systemet fukt och mögel?">💧 Tål den fukt &amp; mögel?</button>
+          <button class="qs-chip" data-msg="Räkna materialåtgång">📐 Räkna materialåtgång</button>
+        </div>
+        <div class="qs-input-wrap">
+          <span class="qs-hat">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20M5 18V11a7 7 0 0 1 14 0v7M9 11V9a3 3 0 0 1 6 0v2"/></svg>
+          </span>
+          <input type="text" id="qsInput" placeholder="Fråga Bob något…">
+          <button class="qs-send" aria-label="Skicka">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="home-stats-row">
+        <div class="hs"><div class="hs-num">30<span>+</span></div><div class="hs-lbl">år erfarenhet</div></div>
+        <div class="hs hs-divider"></div>
+        <div class="hs"><div class="hs-num">100<span>%</span></div><div class="hs-lbl">typgodkänt</div></div>
+        <div class="hs hs-divider"></div>
+        <div class="hs"><div class="hs-num">0<span>kg</span></div><div class="hs-lbl">avfall</div></div>
+      </div>
+
+      <div class="section-title"><div class="section-title-bar"></div><div class="section-title-text">Verktyg &amp; lösningar</div></div>
+
+      <div class="tile-grid">
+        <button class="tile featured" data-go="products">
+          <span class="tile-badge gold">Mest populärt</span>
+          <div class="tile-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </div>
+          <div class="tile-label" style="font-size:15px">Våra produkter</div>
+          <div class="tile-sub">7 funktionsgolv · ett system</div>
+        </button>
+
+        <button class="tile tile-tools" data-go="tools">
+          <span class="tile-badge">3 verktyg</span>
+          <div class="tile-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          </div>
+          <div class="tile-label">Bobs verkstad</div>
+          <div class="tile-sub">Simulator · Kalkyl · Process</div>
+        </button>
+
+        <button class="tile" data-go="viz">
+          <span class="tile-badge">Live</span>
+          <div class="tile-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h18"/><path d="M3 4l3 3M21 4l-3 3"/></svg>
+          </div>
+          <div class="tile-label">Golv-simulator</div>
+          <div class="tile-sub">Se i realtid</div>
+        </button>
+
+        <button class="tile" data-go="calc">
+          <div class="tile-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/></svg>
+          </div>
+          <div class="tile-label">Sparkalkylator</div>
+          <div class="tile-sub">Nivell vs gjutning</div>
+        </button>
+
+        <button class="tile" data-go="booking">
+          <div class="tile-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <div class="tile-label">Få offert</div>
+          <div class="tile-sub">Inom 24h</div>
+        </button>
+
+        <button class="tile" data-go="process">
+          <div class="tile-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </div>
+          <div class="tile-label">Hur det går till</div>
+          <div class="tile-sub">4 steg till klart</div>
+        </button>
+
+        <button class="tile" data-go="reviews">
+          <div class="tile-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <div class="tile-label">Recensioner</div>
+          <div class="tile-sub">4.9/5 ★</div>
+        </button>
+
+        <button class="tile" data-go="contact">
+          <div class="tile-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </div>
+          <div class="tile-label">Kontakt</div>
+          <div class="tile-sub">0501-715 90</div>
+        </button>
+      </div>
+
+      <div class="trust-badges">
+        <div class="trust-badge"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Patenterat</div>
+        <div class="trust-badge"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Typgodkänt</div>
+        <div class="trust-badge"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Mariestad</div>
+      </div>
+    </section>
+
+    <!-- ───── BOBS VERKSTAD (tools hub) ───── -->
+    <section class="screen" data-screen="tools" data-title="Bobs verkstad">
+      <div class="section-title"><div class="section-title-bar"></div><div class="section-title-text">Verktyg · Räkna · Lär</div></div>
+      <p class="tools-intro">Tre interaktiva verktyg som hjälper dig förstå Nivell-systemet — och räkna på ditt projekt.</p>
+
+      <div class="tools-grid">
+        <button class="tool-card" data-go="viz">
+          <div class="tool-card-icon" style="background:linear-gradient(135deg,#fff5f5,#ffe1e1);color:var(--red)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h18"/><path d="M3 4l3 3M21 4l-3 3"/></svg>
+          </div>
+          <div class="tool-card-body">
+            <h3>Golv-simulator</h3>
+            <p>Skjut reglaget — se hur Nivellskruven jämnar ut ojämnt underlag i realtid.</p>
+          </div>
+          <span class="tool-card-arrow">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </span>
+        </button>
+
+        <button class="tool-card" data-go="calc">
+          <div class="tool-card-icon" style="background:linear-gradient(135deg,#fef9e7,#fef3c7);color:#a16207">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="10" y2="18"/><line x1="14" y1="18" x2="16" y2="18"/></svg>
+          </div>
+          <div class="tool-card-body">
+            <h3>Sparkalkylator</h3>
+            <p>Räkna sparpotential — Nivell vs traditionell gjutning, sekunder till exakt offert.</p>
+          </div>
+          <span class="tool-card-arrow">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </span>
+        </button>
+
+        <button class="tool-card" data-go="process">
+          <div class="tool-card-icon" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);color:#15803d">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </div>
+          <div class="tool-card-body">
+            <h3>Hur det går till</h3>
+            <p>Fyra enkla steg från första kontakt till färdigt Nivell-golv.</p>
+          </div>
+          <span class="tool-card-arrow">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ───── FLOOR VISUALIZATION ───── -->
+    <section class="screen" data-screen="viz" data-title="Golv-visualisering">
+      <div class="section-title"><div class="section-title-bar"></div><div class="section-title-text">Live · Golv-tvärsnitt</div></div>
+
+      <div class="floor-viz-wrap">
+        <p class="floor-viz-intro">Skjut reglaget för att simulera ojämnt underlag. Toggla mellan traditionell lösning och Nivellsystemet för att se skillnaden.</p>
+
+        <div class="floor-viz">
+          <svg id="floorSvg" viewBox="0 0 380 200" preserveAspectRatio="none">
+            <!-- Underground (concrete with bumps) -->
+            <defs>
+              <pattern id="concPat" width="6" height="6" patternUnits="userSpaceOnUse">
+                <rect width="6" height="6" fill="#9c958a"/>
+                <circle cx="2" cy="2" r=".5" fill="#7d7468"/>
+                <circle cx="4" cy="4" r=".4" fill="#a8a298"/>
+              </pattern>
+            </defs>
+            <!-- Sky / room -->
+            <rect width="380" height="200" fill="url(#skyGrad)"/>
+            <defs>
+              <linearGradient id="skyGrad" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#FAFAFA"/>
+                <stop offset="1" stop-color="#F0EDE8"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Concrete underground (uneven) -->
+            <path id="concrete" d="M0,200 L0,150 L380,150 L380,200 Z" fill="url(#concPat)"/>
+
+            <!-- WITHOUT NIVELL: top floor that bends -->
+            <g id="badGroup">
+              <path id="badFloor" d="M0,150 L380,150" stroke="#8B5A2B" stroke-width="6" fill="none" stroke-linecap="round"/>
+              <!-- Problem icons -->
+              <g id="problems" opacity="0">
+                <!-- Water drop -->
+                <g transform="translate(60,90)">
+                  <circle r="11" fill="rgba(70,130,200,.18)"/>
+                  <path d="M0,-7 C-5,0 -5,5 0,5 C5,5 5,0 0,-7 Z" fill="#4682c8"/>
+                </g>
+                <!-- Mold -->
+                <g transform="translate(180,90)">
+                  <circle r="11" fill="rgba(80,120,60,.18)"/>
+                  <circle cx="-2" cy="0" r="2.5" fill="#587838"/>
+                  <circle cx="2" cy="-1" r="2" fill="#3a5a20"/>
+                  <circle cx="0" cy="3" r="2" fill="#587838"/>
+                </g>
+                <!-- Sound waves -->
+                <g transform="translate(310,90)" stroke="#dd0c16" stroke-width="1.5" fill="none" opacity=".7">
+                  <circle r="4"/>
+                  <path d="M-8,-4 a8,8 0 0 1 0,8"/>
+                  <path d="M8,-4 a8,8 0 0 0 0,8"/>
+                </g>
+              </g>
+            </g>
+
+            <!-- WITH NIVELL: screws + beams + flat floor -->
+            <g id="goodGroup" opacity="0">
+              <!-- Nivell screws -->
+              <g id="screws"></g>
+              <!-- Reglar (beams) -->
+              <rect x="6" y="80" width="368" height="10" fill="#5a4a3a" rx="2"/>
+              <!-- Top floor (perfectly flat) -->
+              <rect x="0" y="68" width="380" height="6" fill="#dd0c16" rx="1"/>
+              <rect x="0" y="74" width="380" height="2" fill="#b00910"/>
+              <!-- Check -->
+              <g transform="translate(190,40)">
+                <circle r="14" fill="#22c55e"/>
+                <path d="M-6,0 L-2,4 L6,-4" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </g>
+
+            <!-- Height label -->
+            <g id="heightLabel" font-family="JetBrains Mono" font-size="9" fill="#0A0A0A" font-weight="700">
+              <line x1="370" y1="68" x2="370" y2="150" stroke="#0A0A0A" stroke-width=".8" stroke-dasharray="2 2"/>
+              <text x="365" y="112" text-anchor="end">82mm</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="floor-controls">
+          <div class="floor-toggle">
+            <button class="floor-toggle-btn active" id="modeBad">Utan Nivell</button>
+            <button class="floor-toggle-btn with-nivell" id="modeGood">Med Nivell</button>
+          </div>
+
+          <div class="floor-slider-row">
+            <label>Höjdskillnad</label>
+            <input type="range" min="0" max="80" value="40" class="floor-slider" id="heightSlider">
+            <span class="floor-slider-val" id="heightVal">40 mm</span>
+          </div>
+
+          <div class="status-row">
+            <div class="status-pill bad" id="statusFukt">
+              <span class="lbl">Fukt</span>
+              Risk
+            </div>
+            <div class="status-pill warn" id="statusLjud">
+              <span class="lbl">Ljud</span>
+              Hög
+            </div>
+            <div class="status-pill bad" id="statusJämn">
+              <span class="lbl">Jämnhet</span>
+              Bristfälligt
+            </div>
+          </div>
+
+          <div class="floor-insight" id="insight">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <div>
+              <strong>Ojämnt underlag → buktigt golv</strong>
+              Med 40mm höjdskillnad krävs gjutning eller spackel. Nivell löser det utan vatten, torktid eller avfall.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn red" data-go="quiz">
+        Hitta rätt Nivell-system
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </button>
+    </section>
+
+    <!-- ───── CALCULATOR ───── -->
+    <section class="screen" data-screen="calc" data-title="Sparkalkylator">
+      <div class="section-title"><div class="section-title-bar"></div><div class="section-title-text">Räkna sparpotential</div></div>
+
+      <div class="calc-tabs">
+        <button class="calc-tab active" id="tabRenov">Renovering</button>
+        <button class="calc-tab" id="tabNew">Nyproduktion</button>
+      </div>
+
+      <div class="calc-controls">
+        <div class="calc-label">
+          <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2)">Yta</span>
+          <span class="calc-label-value" id="cAreaVal">50 m²</span>
+        </div>
+        <input type="range" min="10" max="300" value="50" class="calc-slider" id="cAreaSlider">
+
+        <div class="calc-label">
+          <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2)">Bygghöjd</span>
+          <span class="calc-label-value" id="cHeightVal">100 mm</span>
+        </div>
+        <input type="range" min="40" max="300" value="100" class="calc-slider" id="cHeightSlider">
+      </div>
+
+      <div class="calc-compare">
+        <div class="calc-card">
+          <div class="calc-card-label">Traditionellt</div>
+          <div class="calc-card-title">Gjutning</div>
+          <div class="calc-card-price"><span id="cTradPrice">62 500</span> kr</div>
+          <div class="calc-card-unit">inkl. material & arbete</div>
+          <div class="calc-card-meta">
+            <div class="calc-card-meta-row"><span class="calc-card-meta-k">Tid</span><span class="calc-card-meta-v" id="cTradTime">5 dagar</span></div>
+            <div class="calc-card-meta-row"><span class="calc-card-meta-k">Avfall</span><span class="calc-card-meta-v" id="cTradWaste">350 kg</span></div>
+            <div class="calc-card-meta-row"><span class="calc-card-meta-k">Torktid</span><span class="calc-card-meta-v">28 dagar</span></div>
+          </div>
+        </div>
+        <div class="calc-card match">
+          <div class="calc-card-label">Nivell System</div>
+          <div class="calc-card-title">Uppreglat</div>
+          <div class="calc-card-price"><span id="cNivPrice">42 500</span> kr</div>
+          <div class="calc-card-unit">inkl. material & arbete</div>
+          <div class="calc-card-meta">
+            <div class="calc-card-meta-row"><span class="calc-card-meta-k">Tid</span><span class="calc-card-meta-v" id="cNivTime">2 dagar</span></div>
+            <div class="calc-card-meta-row"><span class="calc-card-meta-k">Avfall</span><span class="calc-card-meta-v">0 kg</span></div>
+            <div class="calc-card-meta-row"><span class="calc-card-meta-k">Torktid</span><span class="calc-card-meta-v">0 dagar</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="calc-savings">
+        <div class="calc-savings-label">Du sparar</div>
+        <div class="calc-savings-value" id="cSavings">20 000 kr</div>
+        <div class="calc-savings-sub">+ 3 dagars projekttid &amp; 350 kg avfall</div>
+      </div>
+
+      <button class="btn red" style="margin-top:14px" data-go="booking">
+        Få exakt offert
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </button>
+    </section>
+
+    <!-- ───── PRODUCTS ───── -->
+    <section class="screen" data-screen="products" data-title="Våra produkter">
+      <div class="section-title"><div class="section-title-bar"></div><div class="section-title-text">7 funktionsgolv · ett system</div></div>
+
+      <p style="font-size:13px;color:var(--ink-3);margin:0 0 14px;line-height:1.55">Vårt patenterade undergolvsystem byggs av samma DNA — Nivellskruven. Här är de lösningar våra kunder älskar mest.</p>
+
+      <!-- Hero product: Nivellskruven -->
+      <article class="prod prod-hero">
+        <div class="prod-hero-bg"></div>
+        <div class="prod-tag">⭐ Originalet</div>
+        <h3 class="prod-title">Nivellskruven</h3>
+        <p class="prod-tagline">Konstruktionens kärna sedan 30+ år</p>
+        <ul class="prod-bullets">
+          <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Steglös höjdjustering på plats</li>
+          <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Patenterad &amp; typgodkänd</li>
+          <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Kompatibel med valfri regel via gänghylsa</li>
+        </ul>
+        <div class="prod-actions">
+          <button class="btn red" data-go="booking">Få offert</button>
+          <button class="btn ghost" data-go="viz">Se i 3D</button>
+        </div>
+      </article>
+
+      <!-- New product: Ledad fot -->
+      <article class="prod">
+        <div class="prod-img"><img src="https://www.nivellsystem.se/wp-content/uploads/2025/08/ok_1280_ute-vit.webp" alt="Ledad fot" loading="lazy"><span class="prod-badge new">NYHET 2026</span></div>
+        <div class="prod-body">
+          <div class="prod-tag">Utomhus · ledad fot</div>
+          <h3 class="prod-title">Ledad fot för utegolv</h3>
+          <p class="prod-tagline">Anpassas sömlöst efter lutande underlag — ingen kilning behövs.</p>
+          <ul class="prod-bullets">
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Inbyggd rörlighet upp till 8°</li>
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Snabbare montering på takterass</li>
+          </ul>
+          <div class="prod-actions">
+            <button class="btn red" data-go="booking">Få offert</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Akustikgolv -->
+      <article class="prod">
+        <div class="prod-img"><img src="https://www.nivellsystem.se/wp-content/uploads/2025/11/omslag_003.webp" alt="Akustikgolv" loading="lazy"></div>
+        <div class="prod-body">
+          <div class="prod-tag">Bostäder · kontor</div>
+          <h3 class="prod-title">Akustikgolv</h3>
+          <p class="prod-tagline">Stegljudsreduktion i klass 1 — perfekt för flerbostadshus.</p>
+          <ul class="prod-bullets">
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> ΔL ≥ 21 dB stegljudsreduktion</li>
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Klarar BBR-krav utan extra åtgärd</li>
+          </ul>
+          <div class="prod-actions">
+            <button class="btn red" data-go="booking">Få offert</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Ventilerade golv -->
+      <article class="prod">
+        <div class="prod-img"><img src="https://www.nivellsystem.se/wp-content/uploads/2023/05/mont_vent.jpg" alt="Ventilerade golv" loading="lazy"></div>
+        <div class="prod-body">
+          <div class="prod-tag">Renovering · sjuka hus</div>
+          <h3 class="prod-title">Ventilerade golv</h3>
+          <p class="prod-tagline">Eliminerar fukt, mögel, lukt &amp; radon — utan rivning.</p>
+          <ul class="prod-bullets">
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Kontrollerat luftflöde under golvet</li>
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Räddar problem-byggnader istället för rivning</li>
+          </ul>
+          <div class="prod-actions">
+            <button class="btn red" data-go="booking">Få offert</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Industrigolv -->
+      <article class="prod">
+        <div class="prod-img"><img src="https://www.nivellsystem.se/wp-content/uploads/2024/03/Utvald-bild-Dramaten-1.jpg" alt="Industrigolv på Dramaten" loading="lazy"><span class="prod-badge">På Dramaten</span></div>
+        <div class="prod-body">
+          <div class="prod-tag">Industri · scen</div>
+          <h3 class="prod-title">Industrigolv</h3>
+          <p class="prod-tagline">Tål Sveriges nationalscen — och allt annat du kan tänka dig.</p>
+          <ul class="prod-bullets">
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Mycket höga punktlaster</li>
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Snabb omkonfiguration mellan produktioner</li>
+          </ul>
+          <div class="prod-actions">
+            <button class="btn red" data-go="booking">Få offert</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Utegolv -->
+      <article class="prod">
+        <div class="prod-img"><img src="https://www.nivellsystem.se/wp-content/uploads/2026/01/case_isrink_stokh_04-700x441.webp" alt="Utegolv" loading="lazy"></div>
+        <div class="prod-body">
+          <div class="prod-tag">Terrass · säsong</div>
+          <h3 class="prod-title">Utegolv</h3>
+          <p class="prod-tagline">Flexibelt utomhussystem — från terrasser till nedmonterbar isrink.</p>
+          <ul class="prod-bullets">
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Säsongsmonterbart &amp; återanvändbart</li>
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Tål svenska väderleksomställningar</li>
+          </ul>
+          <div class="prod-actions">
+            <button class="btn red" data-go="booking">Få offert</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Installationsgolv -->
+      <article class="prod">
+        <div class="prod-img"><img src="https://www.nivellsystem.se/wp-content/uploads/2025/11/omslag_002.webp" alt="Installationsgolv" loading="lazy"></div>
+        <div class="prod-body">
+          <div class="prod-tag">Kommersiellt · kontor</div>
+          <h3 class="prod-title">Installationsgolv</h3>
+          <p class="prod-tagline">Dolt utrymme för el, VVS &amp; ventilation — full åtkomst utan rivning.</p>
+          <ul class="prod-bullets">
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Demonterbart för service när som helst</li>
+            <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Framtidssäkrar fastigheten</li>
+          </ul>
+          <div class="prod-actions">
+            <button class="btn red" data-go="booking">Få offert</button>
+          </div>
+        </div>
+      </article>
+
+      <div class="prod-footer">
+        <p style="font-size:13px;color:var(--ink-3);margin:0 0 12px;text-align:center;line-height:1.5">Osäker på vilket som passar dig?<br>Bob hjälper dig välja.</p>
+        <button class="btn ghost" data-go="chat">💬 Fråga Bob direkt</button>
+      </div>
+    </section>
+
+    <!-- ───── PROCESS ───── -->
+    <section class="screen" data-screen="process" data-title="Hur det går till">
+      <div class="section-title"><div class="section-title-bar"></div><div class="section-title-text">Från idé till klart golv</div></div>
+
+      <div class="process-step done">
+        <div class="process-num">1</div>
+        <div class="process-content">
+          <h4 class="process-title">Du beskriver projektet</h4>
+          <p class="process-desc">Skicka dimensioner och bilder direkt till Bob i chatten.</p>
+          <div class="process-time">5 min</div>
+        </div>
+      </div>
+      <div class="process-step current">
+        <div class="process-num">2</div>
+        <div class="process-content">
+          <h4 class="process-title">Materialberäkning</h4>
+          <p class="process-desc">Vi räknar ut exakt antal Nivellskruv, reglar och tillbehör.</p>
+          <div class="process-time">Inom 24h</div>
+        </div>
+      </div>
+      <div class="process-step">
+        <div class="process-num">3</div>
+        <div class="process-content">
+          <h4 class="process-title">Leverans &amp; montering</h4>
+          <p class="process-desc">Material levereras direkt till bygget. Följ vår 3D-guide eller boka montör.</p>
+          <div class="process-time">2–5 dagar</div>
+        </div>
+      </div>
+      <div class="process-step">
+        <div class="process-num">4</div>
+        <div class="process-content">
+          <h4 class="process-title">Klart golv — utan torktid</h4>
+          <p class="process-desc">Lägg ditt slutgiltiga golv direkt. Inga utsläpp, ingen väntan, ingen rivning.</p>
+          <div class="process-time">Samma dag</div>
+        </div>
+      </div>
+
+      <button class="btn red" style="margin-top:16px" data-go="booking">Starta mitt projekt</button>
+    </section>
+
+    <!-- ───── REVIEWS ───── -->
+    <section class="screen" data-screen="reviews" data-title="Recensioner">
+      <div class="review-hero">
+        <div class="review-rating">
+          <span class="review-rating-num">4.9</span>
+          <span class="review-rating-max">/5</span>
+        </div>
+        <div class="review-stars">★★★★★</div>
+        <div class="review-source">Baserat på 127 referensprojekt sedan 2020</div>
+      </div>
+
+      <div class="testimonial">
+        <p class="testimonial-quote">"Nivell Industrigolv var en utmärkt lösning. Tål belastningen från scenutrustning och låter oss snabbt anpassa höjder mellan produktioner."</p>
+        <div class="testimonial-meta">
+          <div>
+            <div class="testimonial-who">Tekniska avdelningen</div>
+            <div class="testimonial-where">Dramaten, Stockholm</div>
+          </div>
+          <div class="testimonial-context">Industri</div>
+        </div>
+      </div>
+
+      <div class="testimonial">
+        <p class="testimonial-quote">"Nedmonterbar isrink mitt i city — Nivells utesystem klarar både frost och snabba säsongsbyten. Kunde inte tänka mig en bättre lösning."</p>
+        <div class="testimonial-meta">
+          <div>
+            <div class="testimonial-who">Projektledare</div>
+            <div class="testimonial-where">Stockholms Stad</div>
+          </div>
+          <div class="testimonial-context">Utomhus</div>
+        </div>
+      </div>
+
+      <div class="testimonial">
+        <p class="testimonial-quote">"Takterassen blev som en krona på verket. Snabb montering, snyggt resultat, och det syns att det är svensk kvalitet."</p>
+        <div class="testimonial-meta">
+          <div>
+            <div class="testimonial-who">Stenmarks Restaurang</div>
+            <div class="testimonial-where">Växjö</div>
+          </div>
+          <div class="testimonial-context">Takterass</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───── BOOKING ───── -->
+    <section class="screen" data-screen="booking" data-title="Få offert">
+      <div id="bookingForm">
+        <div class="section-title"><div class="section-title-bar"></div><div class="section-title-text">Få offert inom 24h</div></div>
+
+        <div class="form-group">
+          <label class="form-label">Vilken typ av projekt?</label>
+          <div class="area-grid" id="projectArea">
+            <button class="area-pill" data-area="Bostad">Bostad</button>
+            <button class="area-pill" data-area="BRF">BRF / flerbostad</button>
+            <button class="area-pill" data-area="Kontor">Kontor</button>
+            <button class="area-pill" data-area="Industri">Industri</button>
+            <button class="area-pill" data-area="Utomhus">Utomhus / terrass</button>
+            <button class="area-pill" data-area="Annat">Annat</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Namn *</label>
+            <input type="text" class="form-input" id="bName" placeholder="Anna Andersson">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Telefon *</label>
+            <input type="tel" class="form-input" id="bPhone" placeholder="070 123 45 67">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">E-post</label>
+          <input type="email" class="form-input" id="bEmail" placeholder="anna@exempel.se">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Kort om projektet</label>
+          <textarea class="form-input" id="bMsg" placeholder="Yta, situation, ev. bilder..."></textarea>
+        </div>
+
+        <button class="btn red" id="bSubmit">
+          Skicka förfrågan
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+
+      <div class="booking-success hidden" id="bookingSuccess">
+        <div class="booking-success-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h3 class="booking-success-title">Tack <span id="bSuccessName">!</span></h3>
+        <p class="booking-success-body">Din förfrågan är skickad till våra tekniker. Vi ringer dig inom 24h på vardagar.</p>
+
+        <div class="info-row">
+          <div class="info-row-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="info-row-content">
+            <div class="info-row-label">Förväntad svarstid</div>
+            <div class="info-row-value">Inom 24h (vardagar)</div>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <div class="info-row-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </div>
+          <div class="info-row-content">
+            <div class="info-row-label">Brådskande?</div>
+            <div class="info-row-value">0501-715 90</div>
+          </div>
+        </div>
+
+        <button class="btn ghost" style="margin-top:14px" data-go="home">Tillbaka till start</button>
+      </div>
+    </section>
+
+    <!-- ───── CONTACT ───── -->
+    <section class="screen" data-screen="contact" data-title="Kontakt">
+      <div class="section-title"><div class="section-title-bar"></div><div class="section-title-text">Vi finns här för dig</div></div>
+
+      <a href="tel:0501-71590" class="contact-card">
+        <div class="contact-card-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </div>
+        <div class="contact-card-content">
+          <div class="contact-card-label">Ring oss</div>
+          <div class="contact-card-value">0501-715 90</div>
+        </div>
+        <svg class="contact-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </a>
+
+      <a href="mailto:info@nivellsystem.se" class="contact-card">
+        <div class="contact-card-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        </div>
+        <div class="contact-card-content">
+          <div class="contact-card-label">Maila</div>
+          <div class="contact-card-value">info@nivellsystem.se</div>
+        </div>
+        <svg class="contact-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </a>
+
+      <a class="contact-card">
+        <div class="contact-card-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <div class="contact-card-content">
+          <div class="contact-card-label">Besök oss</div>
+          <div class="contact-card-value">Förrådsgatan 35 B, Mariestad</div>
+        </div>
+        <svg class="contact-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </a>
+
+      <button class="btn red" style="margin-top:14px" data-go="booking">Eller boka tekniker</button>
+    </section>
+
+    <!-- ───── CHAT ───── -->
+    <section class="screen chat-screen" data-screen="chat" data-title="Fri chat">
+
+      <!-- ✦ Chat hero strip: animated mini floor + Bob badge -->
+      <div class="chat-hero">
+        <div class="chat-hero-anim">
+          <svg viewBox="0 0 280 50" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="chConc" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#7d7468"/>
+                <stop offset="1" stop-color="#5a5248"/>
+              </linearGradient>
+              <linearGradient id="chRed" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#ff3845"/>
+                <stop offset="1" stop-color="#dd0c16"/>
+              </linearGradient>
+            </defs>
+            <path d="M0,44 Q35,32 70,40 T140,36 T210,40 T280,38 L280,50 L0,50 Z" fill="url(#chConc)"/>
+            <path class="ch-bad" d="M0,22 Q35,12 70,20 T140,16 T210,20 T280,18" stroke="#8B5A2B" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <g class="ch-screws">
+              <g class="scr"><line x1="22" y1="40" x2="22" y2="14" stroke="#aaa" stroke-width="1.2"/><circle cx="22" cy="40" r="2" fill="#dd0c16"/></g>
+              <g class="scr"><line x1="62" y1="40" x2="62" y2="14" stroke="#aaa" stroke-width="1.2"/><circle cx="62" cy="40" r="2" fill="#dd0c16"/></g>
+              <g class="scr"><line x1="102" y1="38" x2="102" y2="14" stroke="#aaa" stroke-width="1.2"/><circle cx="102" cy="38" r="2" fill="#dd0c16"/></g>
+              <g class="scr"><line x1="142" y1="38" x2="142" y2="14" stroke="#aaa" stroke-width="1.2"/><circle cx="142" cy="38" r="2" fill="#dd0c16"/></g>
+              <g class="scr"><line x1="182" y1="40" x2="182" y2="14" stroke="#aaa" stroke-width="1.2"/><circle cx="182" cy="40" r="2" fill="#dd0c16"/></g>
+              <g class="scr"><line x1="222" y1="38" x2="222" y2="14" stroke="#aaa" stroke-width="1.2"/><circle cx="222" cy="38" r="2" fill="#dd0c16"/></g>
+              <g class="scr"><line x1="262" y1="40" x2="262" y2="14" stroke="#aaa" stroke-width="1.2"/><circle cx="262" cy="40" r="2" fill="#dd0c16"/></g>
+            </g>
+            <rect class="ch-beam" x="2" y="12" width="276" height="2.5" fill="#3a3027" rx="1"/>
+            <rect class="ch-good" x="0" y="7" width="280" height="4" rx="1" fill="url(#chRed)"/>
+          </svg>
+          <!-- Floating tools in the strip -->
+          <svg class="ch-deco ch-hammer" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 8.5l-3.5 3.5M2.5 21.5l8-8M14.5 2.5l7 7-3 3-7-7 3-3z"/></svg>
+          <svg class="ch-deco ch-screw" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="3"/><path d="M12 9v12M9 13h6M9 17h6"/></svg>
+        </div>
+      </div>
+
+      <div class="chat-thread" id="chatThread"></div>
+
+      <!-- Quick action bar above input -->
+      <div class="chat-quick">
+        <button class="chat-quick-btn" data-quick-go="viz">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+          Visualisera
+        </button>
+        <button class="chat-quick-btn" data-quick-go="calc">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/></svg>
+          Räkna
+        </button>
+        <button class="chat-quick-btn" data-quick-go="products">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          Produkter
+        </button>
+        <button class="chat-quick-btn primary" data-quick-go="booking">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg>
+          Få offert
+        </button>
+      </div>
+
+      <div class="chat-input-wrap">
+        <button class="chat-tool" id="chatUpload" aria-label="Bifoga bild" title="Skicka bild på ditt golv">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </button>
+        <button class="chat-tool" id="chatMic" aria-label="Tala in" title="Tala in din fråga">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M19 10a7 7 0 0 1-14 0M12 19v3"/></svg>
+        </button>
+        <textarea class="chat-input" id="chatInput" rows="1" placeholder="Fråga Bob något..."></textarea>
+        <button class="chat-send" id="chatSend" aria-label="Skicka">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="panel-footer">
+    <div class="hours-box">
+      <span class="hours-dot"></span>
+      <span><strong id="liveCount" style="color:var(--ink)">3</strong> chattar nu</span>
+    </div>
+    <div>Drivs av <strong style="color:var(--red);font-weight:800">Samify</strong></div>
+  </footer>
+
+</aside>
+
+<script>
+/* ───── Navigation ───── */
+const $panel = document.getElementById('panel');
+const $launcher = document.getElementById('launcher');
+const $back = document.getElementById('backBtn');
+const $screens = document.getElementById('screens');
+const screenStack = ['home'];
+
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === name));
+  $back.classList.toggle('active', name !== 'home');
+  if(name !== screenStack[screenStack.length-1]) screenStack.push(name);
+  // Reset scroll
+  const cur = document.querySelector('.screen.active');
+  if(cur) cur.scrollTop = 0;
+  // Init handlers per screen
+  if(name === 'chat') initChat();
+}
+
+$back.addEventListener('click', ()=>{
+  if(screenStack.length > 1){ screenStack.pop(); showScreen(screenStack[screenStack.length-1]); screenStack.pop(); }
+  else showScreen('home');
+});
+document.querySelectorAll('[data-go]').forEach(el=>{
+  el.addEventListener('click', e=>{ const t = el.dataset.go; showScreen(t); });
+});
+
+/* ───── Counter animation ───── */
+let counterRan = false;
+function animateCounter(){
+  if(counterRan) return; counterRan = true;
+  const el = document.getElementById('nvCounter');
+  const target = parseInt(el.dataset.target);
+  const dur = 1800; const start = performance.now();
+  const tick = (now)=>{
+    const t = Math.min((now-start)/dur, 1);
+    const eased = 1 - Math.pow(1-t, 3);
+    const val = Math.round(target * eased);
+    el.textContent = val.toLocaleString('sv-SE');
+    if(t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/* ───── Open / close ───── */
+function togglePanel(){
+  $panel.classList.toggle('open');
+  $launcher.classList.toggle('open');
+  if($panel.classList.contains('open')){
+    setTimeout(animateCounter, 400);
+    document.getElementById('launcherLabel').classList.remove('show');
+  }
+}
+$launcher.addEventListener('click', togglePanel);
+document.getElementById('launcherLabel').addEventListener('click', togglePanel);
+
+/* Label visas direkt — rolling text tickar tills panelen öppnas */
+document.getElementById('closePanel').addEventListener('click', ()=>{
+  $panel.classList.remove('open'); $launcher.classList.remove('open');
+});
+
+/* ───── FLOOR VISUALIZATION ───── */
+const $heightSlider = document.getElementById('heightSlider');
+const $heightVal = document.getElementById('heightVal');
+const $modeBad = document.getElementById('modeBad');
+const $modeGood = document.getElementById('modeGood');
+const $insight = document.getElementById('insight');
+const $statusFukt = document.getElementById('statusFukt');
+const $statusLjud = document.getElementById('statusLjud');
+const $statusJämn = document.getElementById('statusJämn');
+
+let mode = 'bad';
+
+function updateFloorViz(){
+  const h = parseInt($heightSlider.value);
+  $heightVal.textContent = h + ' mm';
+  document.querySelector('#heightLabel text').textContent = (h*1.5).toFixed(0) + 'mm';
+
+  const concrete = document.getElementById('concrete');
+  const badFloor = document.getElementById('badFloor');
+  const problems = document.getElementById('problems');
+  const goodGroup = document.getElementById('goodGroup');
+  const screws = document.getElementById('screws');
+
+  // Concrete: more uneven = wavier path
+  const amp = h * 0.7;
+  let path = `M0,200 L0,${150-amp*0.3} `;
+  for(let x=0; x<=380; x+=20){
+    const y = 150 - Math.sin(x/30)*amp*0.5 - (Math.cos(x/15)*amp*0.2) + (x===0?-amp*0.3:0);
+    path += `L${x},${y} `;
+  }
+  path += `L380,200 Z`;
+  concrete.setAttribute('d', path);
+
+  if(mode === 'bad'){
+    // Top floor follows the unevenness (terrible)
+    let bad = `M0,${150-amp*0.3} `;
+    for(let x=0; x<=380; x+=20){
+      const y = 150 - Math.sin(x/30)*amp*0.5 - (Math.cos(x/15)*amp*0.2);
+      bad += `L${x},${y} `;
+    }
+    badFloor.setAttribute('d', bad);
+    badFloor.style.opacity = 1;
+    problems.setAttribute('opacity', h > 30 ? 0.95 : 0);
+    goodGroup.setAttribute('opacity', 0);
+    document.getElementById('heightLabel').style.opacity = 0;
+  } else {
+    badFloor.style.opacity = 0;
+    problems.setAttribute('opacity', 0);
+    goodGroup.setAttribute('opacity', 1);
+    document.getElementById('heightLabel').style.opacity = 1;
+
+    // Draw screws (Nivellskruvar)
+    screws.innerHTML = '';
+    for(let x=20; x<=370; x+=40){
+      const undergroundY = 150 - Math.sin(x/30)*amp*0.5 - (Math.cos(x/15)*amp*0.2);
+      const top = 90;
+      screws.innerHTML += `
+        <line x1="${x}" y1="${undergroundY}" x2="${x}" y2="${top}" stroke="#666" stroke-width="2"/>
+        <circle cx="${x}" cy="${undergroundY}" r="4" fill="#dd0c16"/>
+        <rect x="${x-5}" y="${top-2}" width="10" height="3" fill="#333"/>
+      `;
+    }
+  }
+
+  // Status updates
+  const fuktBad = h > 20;
+  const ljudBad = h > 10;
+  const jämnBad = h > 5;
+  if(mode === 'good'){
+    setStatus($statusFukt, 'ok', 'Skyddat');
+    setStatus($statusLjud, 'ok', 'Optimal');
+    setStatus($statusJämn, 'ok', '±0 mm');
+    $insight.querySelector('strong').textContent = 'Perfekt jämnhet — utan torktid.';
+    $insight.querySelector('div').lastChild.nodeValue = ` Nivellskruven justerar millimeterexakt. Inga utsläpp, ingen rivning, klart samma dag.`;
+    $insight.style.background = '#DCFCE7';
+    $insight.querySelector('svg').style.color = '#137a33';
+  } else {
+    setStatus($statusFukt, fuktBad?'bad':'warn', fuktBad?'Risk':'Måttlig');
+    setStatus($statusLjud, ljudBad?'warn':'ok', ljudBad?'Hög':'Normal');
+    setStatus($statusJämn, jämnBad?'bad':'warn', jämnBad?'Bristfälligt':'OK');
+    $insight.querySelector('strong').textContent = h > 30 ? 'Ojämnt underlag → buktigt golv' : 'Liten ojämnhet — ingen åtgärd krävs';
+    $insight.querySelector('div').lastChild.nodeValue = h > 30
+      ? ` Med ${h}mm höjdskillnad krävs gjutning eller spackel. Nivell löser det utan vatten, torktid eller avfall.`
+      : ` Underlaget är hyfsat plant, men för att få maximal akustik och fuktskydd rekommenderas Nivellsystemet.`;
+    $insight.style.background = 'var(--cream)';
+    $insight.querySelector('svg').style.color = 'var(--red)';
+  }
+}
+function setStatus(el, klass, text){
+  el.className = 'status-pill ' + klass;
+  el.childNodes[2].nodeValue = ' ' + text;
+}
+$heightSlider.addEventListener('input', updateFloorViz);
+$modeBad.addEventListener('click', ()=>{ mode='bad'; $modeBad.classList.add('active'); $modeGood.classList.remove('active'); updateFloorViz(); });
+$modeGood.addEventListener('click', ()=>{ mode='good'; $modeGood.classList.add('active'); $modeBad.classList.remove('active'); updateFloorViz(); });
+updateFloorViz();
+
+/* ───── CALCULATOR ───── */
+const $cArea = document.getElementById('cAreaSlider');
+const $cAreaVal = document.getElementById('cAreaVal');
+const $cHeight = document.getElementById('cHeightSlider');
+const $cHeightVal = document.getElementById('cHeightVal');
+let calcMode = 'renov';
+
+document.getElementById('tabRenov').addEventListener('click', ()=>{ calcMode='renov'; document.getElementById('tabRenov').classList.add('active'); document.getElementById('tabNew').classList.remove('active'); updateCalc(); });
+document.getElementById('tabNew').addEventListener('click', ()=>{ calcMode='new'; document.getElementById('tabNew').classList.add('active'); document.getElementById('tabRenov').classList.remove('active'); updateCalc(); });
+
+function updateCalc(){
+  const area = parseInt($cArea.value);
+  const height = parseInt($cHeight.value);
+  $cAreaVal.textContent = area + ' m²';
+  $cHeightVal.textContent = height + ' mm';
+
+  // Pricing model (simplified, demo)
+  const tradPerM2 = calcMode === 'renov' ? 1250 : 950;
+  const nivPerM2 = calcMode === 'renov' ? 850 : 720;
+  const heightFactor = 1 + (height - 100) / 800; // small modifier
+
+  const trad = Math.round(area * tradPerM2 * heightFactor);
+  const niv = Math.round(area * nivPerM2 * heightFactor);
+  const savings = trad - niv;
+  const tradTime = Math.max(2, Math.ceil(area / 12));
+  const nivTime = Math.max(1, Math.ceil(area / 30));
+  const tradWaste = Math.round(area * 7);
+
+  const fmt = n => n.toLocaleString('sv-SE');
+  document.getElementById('cTradPrice').textContent = fmt(trad);
+  document.getElementById('cNivPrice').textContent = fmt(niv);
+  document.getElementById('cTradTime').textContent = tradTime + ' dagar';
+  document.getElementById('cNivTime').textContent = nivTime + ' dagar';
+  document.getElementById('cTradWaste').textContent = fmt(tradWaste) + ' kg';
+  document.getElementById('cSavings').textContent = fmt(savings) + ' kr';
+  document.querySelector('.calc-savings-sub').textContent = `+ ${tradTime - nivTime} dagars projekttid & ${fmt(tradWaste)} kg avfall`;
+}
+$cArea.addEventListener('input', updateCalc);
+$cHeight.addEventListener('input', updateCalc);
+updateCalc();
+
+/* ───── CHAT QUICKSTART (home → chat) ───── */
+function jumpToChat(msg){
+  // Skip Bob's default greeting if user has a concrete question
+  if(!chatInited && msg){
+    chatInited = true;
+    botBubble("Hej! 👷 Jag är <strong>Bob</strong>. Bra fråga — låt mig hjälpa dig.", 0);
+  }
+  showScreen('chat');
+  if(msg){
+    setTimeout(()=>{ userBubble(msg); handleChat(msg); }, 400);
+  }
+}
+document.querySelectorAll('.qs-chip').forEach(chip=>{
+  chip.addEventListener('click', e=>{
+    e.stopPropagation();
+    jumpToChat(chip.dataset.msg);
+  });
+});
+
+/* Drag-to-scroll + fade-end detection for qs-suggestions */
+(function setupSuggestionsScroll(){
+  const sug = document.querySelector('.chat-quickstart .qs-suggestions');
+  if(!sug) return;
+  const update = ()=>{
+    const max = sug.scrollWidth - sug.clientWidth;
+    sug.classList.toggle('at-end', max > 4 && (max - sug.scrollLeft) < 4);
+  };
+  sug.addEventListener('scroll', update, {passive:true});
+  window.addEventListener('resize', update);
+  setTimeout(update, 80);
+
+  /* Mouse drag-to-scroll (touch uses native horizontal scroll) */
+  let isDown=false, startX=0, startScroll=0, dragged=0;
+  sug.addEventListener('pointerdown', e=>{
+    if(e.pointerType !== 'mouse') return;
+    isDown=true; dragged=0;
+    startX = e.clientX;
+    startScroll = sug.scrollLeft;
+    sug.classList.add('dragging');
+  });
+  sug.addEventListener('pointermove', e=>{
+    if(!isDown) return;
+    const dx = e.clientX - startX;
+    dragged = Math.max(dragged, Math.abs(dx));
+    if(dragged > 3){
+      try{ sug.setPointerCapture(e.pointerId); }catch(_){}
+    }
+    sug.scrollLeft = startScroll - dx;
+  });
+  const endDrag = (e)=>{
+    if(!isDown) return;
+    isDown=false;
+    sug.classList.remove('dragging');
+    try{ if(e && e.pointerId!=null) sug.releasePointerCapture(e.pointerId); }catch(_){}
+    update();
+  };
+  sug.addEventListener('pointerup', endDrag);
+  sug.addEventListener('pointercancel', endDrag);
+  sug.addEventListener('mouseleave', endDrag);
+
+  /* Suppress chip click if drag was significant */
+  sug.addEventListener('click', e=>{
+    if(dragged > 5){ e.preventDefault(); e.stopPropagation(); dragged = 0; }
+  }, true);
+
+  /* Demo bounce — first time panel opens, briefly scroll right then back
+     to telegraph that there are more suggestions hidden */
+  let demoed = false;
+  const obs = new MutationObserver(()=>{
+    if(demoed || !$panel.classList.contains('open')) return;
+    demoed = true;
+    setTimeout(()=>{
+      const max = sug.scrollWidth - sug.clientWidth;
+      if(max < 30) return; // no overflow, nothing to demo
+      sug.scrollTo({left: Math.min(60, max), behavior:'smooth'});
+      setTimeout(()=>sug.scrollTo({left:0, behavior:'smooth'}), 750);
+    }, 900);
+  });
+  obs.observe($panel, {attributes:true, attributeFilter:['class']});
+})();
+const $qsInput = document.getElementById('qsInput');
+const $qsWrap = document.querySelector('.qs-input-wrap');
+function qsSubmit(){
+  const v = $qsInput.value.trim();
+  jumpToChat(v || null);
+  $qsInput.value='';
+}
+$qsWrap.addEventListener('click', e=>{
+  if(e.target === $qsWrap || e.target.closest('.qs-send')) qsSubmit();
+});
+$qsInput.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){ e.preventDefault(); qsSubmit(); }
+});
+
+/* ───── BOOKING ───── */
+const $area = document.getElementById('projectArea');
+$area.querySelectorAll('.area-pill').forEach(p=>{
+  p.addEventListener('click', ()=>{
+    $area.querySelectorAll('.area-pill').forEach(x=>x.classList.remove('selected'));
+    p.classList.add('selected');
+  });
+});
+document.getElementById('bSubmit').addEventListener('click', ()=>{
+  const name = document.getElementById('bName').value.trim();
+  const phone = document.getElementById('bPhone').value.trim();
+  if(!name || !phone){ alert('Namn och telefon krävs'); return; }
+  document.getElementById('bookingForm').classList.add('hidden');
+  document.getElementById('bookingSuccess').classList.remove('hidden');
+  document.getElementById('bSuccessName').textContent = name.split(' ')[0] + '!';
+});
+
+/* ───── CHAT ───── */
+const $chatThread = document.getElementById('chatThread');
+const $chatInput = document.getElementById('chatInput');
+const $chatSend = document.getElementById('chatSend');
+let chatInited = false;
+
+const BOB_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20M5 18V11a7 7 0 0 1 14 0v7M9 11V9a3 3 0 0 1 6 0v2"/></svg>';
+
+function timeDivider(label){
+  const d = document.createElement('div');
+  d.className = 'chat-time';
+  d.textContent = label || new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
+  $chatThread.appendChild(d);
+}
+function welcomeCard(){
+  const w = document.createElement('div');
+  w.className = 'chat-welcome';
+  w.innerHTML = `
+    <div class="chat-welcome-head">
+      <div class="chat-welcome-avatar">${BOB_SVG.replace('width="16" height="16"','width="22" height="22"')}</div>
+      <div class="chat-welcome-meta">
+        <h4>Byggare Bob <span class="verified" title="Verifierad"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" stroke="#fff" stroke-width="2" fill="#dd0c16"/></svg></span></h4>
+        <p>Nivells AI-golvexpert · Online nu</p>
+      </div>
+    </div>
+    <div class="chat-welcome-grid">
+      <div class="chat-welcome-stat">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <strong>~ 2 sek</strong><span>svarstid</span>
+      </div>
+      <div class="chat-welcome-stat">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <strong>SV / EN</strong><span>språk</span>
+      </div>
+      <div class="chat-welcome-stat">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        <strong>7 golv</strong><span>expertis</span>
+      </div>
+    </div>`;
+  $chatThread.appendChild(w);
+}
+
+function initChat(){
+  if(chatInited) return;
+  chatInited = true;
+  welcomeCard();
+  timeDivider('Idag');
+  botBubble("Hej! 👷 Jag är <strong>Bob</strong> — Nivells digitala golvexpert.<br>Fråga mig vad du vill om Nivellskruven, fukt, akustik eller montering.");
+  suggestions([
+    'Hur monteras Nivellskruven?',
+    'Tål systemet fukt och mögel?',
+    'Vad är max belastning?',
+    'Akustik / stegljud — vilka värden?'
+  ]);
+}
+
+function makeRow(side){
+  const row = document.createElement('div');
+  row.className = 'chat-row ' + side;
+  if(side==='bot'){
+    const av = document.createElement('div');
+    av.className = 'chat-avatar';
+    av.innerHTML = BOB_SVG;
+    row.appendChild(av);
+  }
+  return row;
+}
+
+function botBubble(text, delay=0){
+  setTimeout(()=>{
+    const t = typingBubble();
+    setTimeout(()=>{
+      t.remove();
+      const row = makeRow('bot');
+      const b = document.createElement('div');
+      b.className='chat-bubble bot';
+      b.innerHTML = text + `
+        <div class="reactions">
+          <button class="react" data-r="up" title="Bra svar">👍</button>
+          <button class="react" data-r="down" title="Inte hjälpsamt">👎</button>
+          <button class="react" data-r="copy" title="Kopiera">📋</button>
+        </div>`;
+      b.querySelectorAll('.react').forEach(rb=>{
+        rb.addEventListener('click', e=>{
+          e.stopPropagation();
+          rb.style.background='var(--red)'; rb.style.color='#fff'; rb.style.borderColor='var(--red)';
+          if(rb.dataset.r==='copy'){
+            const text = b.cloneNode(true);
+            text.querySelector('.reactions').remove();
+            navigator.clipboard?.writeText(text.textContent.trim());
+          }
+        });
+      });
+      row.appendChild(b);
+      $chatThread.appendChild(row);
+      $chatThread.scrollTop = $chatThread.scrollHeight;
+    }, 600);
+  }, delay);
+}
+function userBubble(text){
+  const row = makeRow('user');
+  const b = document.createElement('div');
+  b.className='chat-bubble user';
+  b.textContent = text;
+  row.appendChild(b);
+  $chatThread.appendChild(row);
+  $chatThread.scrollTop = $chatThread.scrollHeight;
+}
+function typingBubble(){
+  const row = makeRow('bot');
+  row.id = 'typingRow';
+  const t = document.createElement('div');
+  t.className='chat-typing';
+  t.innerHTML = '<span class="chat-typing-dot"></span><span class="chat-typing-dot"></span><span class="chat-typing-dot"></span>';
+  row.appendChild(t);
+  $chatThread.appendChild(row);
+  $chatThread.scrollTop = $chatThread.scrollHeight;
+  return row;
+}
+
+/* Quick action bar handlers */
+document.querySelectorAll('[data-quick-go]').forEach(b=>{
+  b.addEventListener('click', ()=>showScreen(b.dataset.quickGo));
+});
+function suggestions(items){
+  const wrap = document.createElement('div');
+  wrap.className='chat-suggestions';
+  wrap.innerHTML = `<div class="chat-suggestions-label"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Föreslagna frågor</div>` +
+    items.map(it=>`<button class="chat-suggestion">${it}<svg class="chat-suggestion-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button>`).join('');
+  $chatThread.appendChild(wrap);
+  wrap.querySelectorAll('.chat-suggestion').forEach(b=>{
+    b.addEventListener('click', ()=>{ wrap.remove(); userBubble(b.firstChild.textContent); handleChat(b.firstChild.textContent); });
+  });
+  $chatThread.scrollTop = $chatThread.scrollHeight;
+}
+
+function handleChat(text){
+  const t = text.toLowerCase();
+  setTimeout(()=>{
+    if(/montera|montering|skruv/.test(t))
+      return botBubble('Nivellskruven skruvas direkt i underlaget och har <strong>steglös höjdjustering</strong>. Reglar fästs ovanpå via gänghylsa. Hela monteringen visas i vår 3D-guide.');
+    if(/fukt|mögel|radon|lukt/.test(t))
+      return botBubble('Ja — våra <strong>ventilerade golv</strong> är specifikt konstruerade för fukt-, lukt-, mögel- och radonproblem. Luftspalten under golvet skapar kontrollerat flöde.');
+    if(/last|belastning|tyngd|tål/.test(t))
+      return botBubble('Industrigolvet klarar <strong>mycket höga punktlaster</strong> — installerat på Dramaten och i industrimiljöer. Exakta värden beror på regelmaterial och c/c-avstånd.');
+    if(/akustik|ljud|stegljud|tyst/.test(t))
+      return botBubble('Akustikgolvet ger <strong>kraftig stegljudsreduktion</strong> och uppfyller bostadshus/kontorskrav. Jag kan skicka testresultat — vill du det?');
+    if(/pris|kostnad|offert/.test(t))
+      return botBubble('Använd <strong>sparkalkylatorn</strong> för en grov uppskattning, eller boka tekniker så får du exakt offert inom 24h.');
+    botBubble('Bra fråga! Vill du att jag visar relevanta produkter, kalkylator, eller kopplar dig till en tekniker?');
+    setTimeout(()=>suggestions(['Visa golv-visualisering','Räkna sparpotential','Få offert']), 700);
+  }, 200);
+}
+
+/* Mic / image upload simulations */
+const $chatMic = document.getElementById('chatMic');
+const $chatUpload = document.getElementById('chatUpload');
+let recording = false;
+$chatMic.addEventListener('click', ()=>{
+  recording = !recording;
+  $chatMic.classList.toggle('recording', recording);
+  if(recording){
+    botBubble("🎙️ Lyssnar... <em>(I produktion: Web Speech API kopplas in här)</em>");
+    setTimeout(()=>{
+      recording = false; $chatMic.classList.remove('recording');
+      userBubble('Jag har 60 kvm vardagsrum med svackor i golvet');
+      handleChat('Jag har 60 kvm vardagsrum med svackor i golvet');
+    }, 2200);
+  }
+});
+$chatUpload.addEventListener('click', ()=>{
+  const inp = document.createElement('input');
+  inp.type='file'; inp.accept='image/*';
+  inp.onchange = e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const url = URL.createObjectURL(f);
+    const b = document.createElement('div');
+    b.className='chat-bubble user';
+    b.style.padding='4px';
+    b.innerHTML = `<img src="${url}" style="display:block;border-radius:10px;max-width:200px">`;
+    $chatThread.appendChild(b);
+    $chatThread.scrollTop = $chatThread.scrollHeight;
+    setTimeout(()=>botBubble("Tack! 📸 Jag ser ojämnheter i ditt golv. Vill du att jag räknar ut materialåtgång eller bokar en tekniker som kommer ut?"), 800);
+  };
+  inp.click();
+});
+
+/* Live count rotator (social proof) */
+let liveBase = 3;
+function tickLive(){
+  const $lc = document.getElementById('liveCount');
+  if(!$lc) return;
+  const drift = Math.random() > .5 ? 1 : -1;
+  liveBase = Math.max(2, Math.min(8, liveBase + drift));
+  $lc.textContent = liveBase;
+}
+setInterval(tickLive, 8000);
+
+$chatSend.addEventListener('click', sendChat);
+$chatInput.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendChat(); }});
+$chatInput.addEventListener('input', ()=>{ $chatInput.style.height='auto'; $chatInput.style.height = Math.min($chatInput.scrollHeight,80)+'px'; });
+function sendChat(){
+  const v = $chatInput.value.trim(); if(!v) return;
+  userBubble(v); $chatInput.value=''; $chatInput.style.height='auto';
+  handleChat(v);
+}
+
+/* Map suggestions in chat to nav screens */
+document.addEventListener('click', e=>{
+  if(e.target.closest('.chat-suggestion')){
+    const t = e.target.closest('.chat-suggestion').firstChild.textContent;
+    if(/visualisering/i.test(t)) showScreen('viz');
+    else if(/sparpotential|kalkyl/i.test(t)) showScreen('calc');
+    else if(/boka|tekniker/i.test(t)) showScreen('booking');
+  }
+});
+</script>
+
+</body>
+</html>
